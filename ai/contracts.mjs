@@ -3,6 +3,7 @@ import { invalidInput } from './errors.mjs';
 import { isValidIdea, SECTIONS } from './document.mjs';
 
 export const sectionId = z.enum(Object.keys(SECTIONS));
+export const MAX_PARTS_PER_BLOCK = 12;
 const obj = z.strictObject;
 const key = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/);
 const short = z.string().trim().min(1).max(300);
@@ -73,7 +74,7 @@ const boundedSection = obj({
   id: sectionId,
   blocks: z.array(obj({
     style: block.shape.style,
-    parts: z.array(obj({ kind: part.shape.kind, value: content })).min(1).max(12),
+    parts: z.array(obj({ kind: part.shape.kind, value: content })).min(1).max(MAX_PARTS_PER_BLOCK),
   })).min(1).max(12),
 });
 export const documentSchema = stageSource.extend({ revision: z.uuid(), sections: z.array(boundedSection).length(4) });

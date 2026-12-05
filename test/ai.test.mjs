@@ -52,6 +52,22 @@ function fixtureWorkflow(overrides = {}) {
   } });
 }
 
+test('analysis keeps literal quotes and isolates extra questions or unverified quotes to their slots', async () => {
+  const workflow = fixtureWorkflow({ idea_slots: () => ({ slots: [
+    { id: 'customers', quote: '동네 식당', question: '대상 고객은 누구인가요?' },
+    { id: 'prototype', quote: '식당 재고를 자동으로 조사합니다.', question: '시제품의 기능은 무엇인가요?' },
+    { id: 'market', quote: null, question: '어느 시장을 조사할까요?' },
+    { id: 'capacity', quote: null, question: null },
+  ] }) });
+  const result = await workflow.analyze({ idea });
+  assert.deepEqual(result.slots, [
+    { id: 'customers', value: { kind: 'idea', text: '동네 식당' }, question: null },
+    { id: 'prototype', value: null, question: '시제품의 기능은 무엇인가요?' },
+    { id: 'market', value: null, question: null },
+    { id: 'capacity', value: null, question: '담당 역량에 추가할 내용을 알려 주세요.' },
+  ]);
+});
+
 test('research needs the same number and quote in an allowed upstream excerpt', async () => {
   assert.deepEqual(collectEvidence([quote], [citation(null), citation(quote, 'https://example.org.evil.test/report'),
     citation(quote.replace('5,123', '15,123')), citation(quote, 'not a URL')], 'market', ['example.org']), []);
@@ -62,16 +78,58 @@ test('research needs the same number and quote in an allowed upstream excerpt', 
   assert.equal(result.retryable, true);
 });
 
-test('draft rejects tampered citations and figures put in free-form model prose', async () => {
+test('draft rejects tampered citations and marks invented figures as missing without losing the draft', async () => {
   const workflow = fixtureWorkflow({ psst_draft: () => {
     const draft = generate();
     draft.sections[0].blocks[0].parts[0].value = '목표 시장은 5,000개사입니다.';
+    draft.sections[2].blocks.push(...section('scaleUp', '이미 확보한 고객이 5,123개입니다.').blocks);
     return draft;
   } });
   const initial = await workflow.analyze({ idea });
   const { evidence } = await workflow.research({ slotId: 'market', topic: '전국 사업체 현황' });
   await assert.rejects(workflow.draft({ ...initial, evidence: [{ ...evidence[0], quote: quote.replace('5,123', '9,999') }] }), { code: 'invalid_input' });
-  await assert.rejects(workflow.draft({ ...initial, evidence }), { code: 'invalid_ai_output' });
+  const { document } = await workflow.draft({ ...initial, evidence });
+  const [problem, solution, scaleUp] = renderDocument(document, slots).sections;
+  assert.deepEqual(problem.blocks[0].parts.map(({ text }) => text), [MISSING]);
+  assert.equal(solution.blocks[0].parts[0].text, '재고 기록 도구를 제안합니다.');
+  assert.deepEqual(scaleUp.blocks[1].parts.map(({ text, badge }) => [text, badge]), [[quote, VERIFIED]]);
+});
+
+test('draft and section revisions render copied quantities from their original inputs, not the model framing', async () => {
+  const workTime = '주간 수기 작업 시간은 10시간입니다.';
+  const monthlyPrice = '월 구독료는 49,000원입니다.';
+  const workflow = fixtureWorkflow({
+    psst_draft: () => {
+      const draft = generate();
+      draft.sections[1].blocks.push(...section('solution', '매일 10시간을 절감합니다.').blocks);
+      draft.sections[2].blocks.push(...section('scaleUp', '시장 규모는 49000 원입니다. 시장 고객은 49,000명입니다.').blocks);
+      return draft;
+    },
+    section_revision: () => ({ section: section('scaleUp', '확보한 자금은 49,000원이고 운영 시간은 10시간입니다.') }),
+  });
+  const initial = await workflow.analyze({ idea });
+  const values = { prototype: workTime, market: monthlyPrice };
+  const answers = initial.slots.map((slot) => Object.hasOwn(values, slot.id)
+    ? { ...slot, value: { kind: 'answer', text: values[slot.id] }, question: null }
+    : slot);
+  const { document } = await workflow.draft({ ...initial, slots: answers });
+  const [, solution, scaleUp] = renderDocument(document, slots).sections;
+  const texts = (block) => block.parts.map(({ text }) => text).join(' ');
+  assert.ok(texts(solution.blocks[1]).includes(workTime));
+  assert.doesNotMatch(texts(solution.blocks[1]), /매일|절감/u);
+  assert.ok(texts(scaleUp.blocks[1]).includes(monthlyPrice));
+  assert.ok(texts(scaleUp.blocks[1]).includes(MISSING));
+  assert.doesNotMatch(texts(scaleUp.blocks[1]), /시장 규모|49,000명/u);
+
+  const patch = await workflow.revise({ document, sectionId: 'scaleUp', instruction: '수익 모델을 더 명확하게 정리해 주세요.' });
+  const updated = applySectionPatch(document, patch);
+  const revised = renderDocument(updated, slots).sections;
+  assert.deepEqual(revised[1], solution);
+  assert.ok(texts(revised[2].blocks[0]).includes(monthlyPrice));
+  assert.ok(texts(revised[2].blocks[0]).includes(MISSING));
+  assert.doesNotMatch(texts(revised[2].blocks[0]), /확보한 자금|10시간/u);
+  const { grade: currentGrade } = await workflow.grade({ document: updated });
+  assert.equal(currentGrade.revision, updated.revision);
 });
 
 test('grading rejects made-up quotes and scores outside the rubric', async () => {
