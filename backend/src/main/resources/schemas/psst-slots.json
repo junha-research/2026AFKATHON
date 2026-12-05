@@ -1,0 +1,452 @@
+{
+  "$schema_version": "1.1.0",
+  "title": "한국 정부지원사업 공통 PSST 사업계획서 슬롯 및 시각자료 스키마 (비식별화 추상화 템플릿)",
+  "description": "실제 지원사업 통과 사업계획서의 논리 구조·표 구성·정량 서술 패턴 및 핵심 이미지·도식·증빙 사진 배치 전략만 추출하고, 모든 개인정보·기관명·특정 아이템 내용을 제거한 범용 PSST 스키마입니다.",
+  "visual_generation_modes": {
+    "ai_generated_diagram": "AI가 Mermaid/SVG/HTML 도식으로 즉시 자동 생성 가능한 구조도·흐름도·로드맵",
+    "ai_chart_from_research": "실시간 웹 조사 수치 또는 사용자 입력 수치를 바탕으로 AI가 자동 렌더링하는 차트·그래프",
+    "ui_mockup_or_screenshot": "사용자의 실제 프로토타입/MVP 스크린샷 또는 AI가 생성하는 핵심 화면 와이어프레임·목업",
+    "user_photo_evidence": "사용자가 직접 촬영·캡처해 삽입해야 하는 현장성·대외 신뢰성 증빙 이미지 (AI는 배치 위치·캡션·준비 가이드 플레이스홀더 제공)"
+  },
+  "visual_asset_catalog": [
+    {
+      "visual_id": "VIS-01",
+      "type": "news_media_collage",
+      "name": "문제 실태 언론보도·보도자료·영상 캡처 콜라주",
+      "generation_mode": "user_photo_evidence",
+      "layout_spec": "3열 수평 콜라주 (뉴스 영상 썸네일 + 기사 헤드라인 + 정부/기관 보도자료 캡처) + 하단 1줄 요약 캡션",
+      "purpose": "문제가 개인의 추측이 아니라 사회적으로 공론화된 시급한 현안임을 첫 페이지에서 즉각 각인",
+      "evaluation_impact": "E-01 (문제 인식 및 시장성 — 문제 임팩트 강화)"
+    },
+    {
+      "visual_id": "VIS-02",
+      "type": "official_stat_chart",
+      "name": "공신력 기관 실태조사 비율·현황 차트",
+      "generation_mode": "ai_chart_from_research",
+      "layout_spec": "좌측 뉴스/사례 인용 + 우측 파이차트/막대그래프 + 출처·기준연도 각주",
+      "purpose": "문제의 빈도와 심각성을 공인 기관 통계 시각화로 뒷받침",
+      "evaluation_impact": "E-01 (문제 인식 및 시장성 — 객관적 수요 근거)"
+    },
+    {
+      "visual_id": "VIS-03",
+      "type": "market_trend_and_gap_chart",
+      "name": "산업 도입 추이 시계열 그래프 + 기존 대안 한계 캡처",
+      "generation_mode": "ai_chart_from_research",
+      "layout_spec": "좌측 연도별 도입 건수·금액 막대/선 복합 차트 + 우측 기존 솔루션 한계 뉴스/이탈 사례 캡처",
+      "purpose": "시장은 빠르게 성장하고 있으나 기존 대안은 구조적 한계가 있음을 대비해 시장 공백 입증",
+      "evaluation_impact": "E-01, E-03 (시장 성장성 + 기존 대안 대비 진입 기회)"
+    },
+    {
+      "visual_id": "VIS-04",
+      "type": "tam_sam_som_diagram",
+      "name": "TAM-SAM-SOM 3단계 동심원 시장 규모 다이어그램",
+      "generation_mode": "ai_generated_diagram",
+      "layout_spec": "좌측 3중 동심원(TAM > SAM > SOM) + 우측 각 단계별 정의·규모·산출식(타깃 수 × 객단가) 박스",
+      "purpose": "전체 시장에서 초기 거점 시장(SOM)까지의 논리적 좁히기와 1차년도 매출 목표의 현실성 시각화",
+      "evaluation_impact": "E-01, E-08 (시장 규모 타당성 및 확장 잠재력)"
+    },
+    {
+      "visual_id": "VIS-05",
+      "type": "ui_mockup_strip",
+      "name": "핵심 서비스 UI 3종 화면 스트립",
+      "generation_mode": "ui_mockup_or_screenshot",
+      "layout_spec": "3열 프레임 (최종 사용자 화면 | 관리자 대시보드 | 통계·분석 리포트 화면) + 각 프레임 하단 명칭 캡션",
+      "purpose": "아이디어가 추상 개념이 아니라 실제 동작하는 구체적 제품임을 한눈에 입증",
+      "evaluation_impact": "E-02 (사업 모델의 실현 가능성 — 제품 구체성)"
+    },
+    {
+      "visual_id": "VIS-06",
+      "type": "tech_advisor_card",
+      "name": "원천기술·연구 자문 프로필 카드",
+      "generation_mode": "user_photo_evidence",
+      "layout_spec": "좌측 프로필 사진 + 우측 직위·연구분야·핵심 기술 역량 요약 박스 (보유 시 선택 삽입)",
+      "purpose": "기술사업화·연구 기반 아이템의 기술적 신뢰도와 원천 역량 보강",
+      "evaluation_impact": "E-03, E-04 (기술 진입장벽 및 팀/자문 역량)"
+    },
+    {
+      "visual_id": "VIS-07",
+      "type": "field_validation_photos",
+      "name": "현장 수요 검증·인터뷰·피드백 사진 3컷",
+      "generation_mode": "user_photo_evidence",
+      "layout_spec": "3열 사진 그리드 (담당자 심층 인터뷰 | 잠재사용자 수요조사 | 서비스 소개 및 피드백 확보) + 각 상단 라벨",
+      "purpose": "탁상공론이 아닌 실제 고객 현장에서 문제를 확인했음을 시각적으로 증명",
+      "evaluation_impact": "E-01, E-02, E-04 (현장감·실행력 — 심사위원 최빈 보완 요청 항목)"
+    },
+    {
+      "visual_id": "VIS-08",
+      "type": "award_and_pitch_photos",
+      "name": "대외 검증·포럼 발표·수상 증빙 사진 2컷",
+      "generation_mode": "user_photo_evidence",
+      "layout_spec": "2열 사진 그리드 (외부 포럼/데모데이 발표 장면 | 수상·선정 증빙 장면)",
+      "purpose": "외부 전문가·기관으로부터 아이디어의 혁신성과 필요성을 인정받았음을 입증",
+      "evaluation_impact": "E-04 (팀 역량 및 기존 추진 실적)"
+    },
+    {
+      "visual_id": "VIS-09",
+      "type": "system_pipeline_diagram",
+      "name": "시스템·데이터 아키텍처 파이프라인 다이어그램",
+      "generation_mode": "ai_generated_diagram",
+      "layout_spec": "좌측 Input(도메인 데이터) → 상단 Tech Stack 바 + 중앙 4단 레이어(Knowledge Base / Core Engine / Service / Learning & Management) → 우측 Output 3종 화살표",
+      "purpose": "핵심 기술 구현 방식과 데이터 처리 구조를 엔지니어·투자자 관점에서 명확히 전달",
+      "evaluation_impact": "E-02, E-03 (실현 가능성 및 기술적 진입장벽)"
+    },
+    {
+      "visual_id": "VIS-10",
+      "type": "feedback_loop_flowchart",
+      "name": "데이터 기반 지속학습 선순환 플로우차트",
+      "generation_mode": "ai_generated_diagram",
+      "layout_spec": "6노드 순환 다이어그램 (운영 데이터 → 데이터 전처리 → 지식 데이터 → AI 엔진 → 서비스 → 실증 기반 지속학습 → 운영 데이터)",
+      "purpose": "사용자가 늘수록 정확도와 데이터 해자가 강화되는 지속가능한 경쟁 우위 설명",
+      "evaluation_impact": "E-03, E-05 (지속가능한 진입장벽 및 고도화 전략)"
+    },
+    {
+      "visual_id": "VIS-11",
+      "type": "tech_commercialization_flow",
+      "name": "기술사업화 4단계 밸류체인 다이어그램",
+      "generation_mode": "ai_generated_diagram",
+      "layout_spec": "4열 화살표 박스 (원천기술/핵심역량 → 플랫폼 모듈화 → 현장 실증/검증 → IP확보·기술사업화·확산)",
+      "purpose": "기술 개발이 실제 사업화·지식재산권·시장 확산으로 연결되는 경로 제시",
+      "evaluation_impact": "E-02, E-05 (사업화 실행 경로)"
+    },
+    {
+      "visual_id": "VIS-12",
+      "type": "bm_value_flow_diagram",
+      "name": "비즈니스 모델(BM) 이해관계자 가치 흐름 + 수익원 아이콘 다이어그램",
+      "generation_mode": "ai_generated_diagram",
+      "layout_spec": "상단 3자 가치·데이터·수익 순환도(공급/도입기관 ↔ 자사 플랫폼 ↔ 최종 사용자) + 하단 수익원 4~6종 아이콘 카드",
+      "purpose": "누구에게 어떤 가치를 제공하고 어떻게 반복 매출이 발생하는지 직관적으로 요약",
+      "evaluation_impact": "E-02, E-05 (수익모델 현실성 및 다변화 전략)"
+    },
+    {
+      "visual_id": "VIS-13",
+      "type": "service_evolution_roadmap",
+      "name": "3단계 제품·서비스 확장 진화 다이어그램",
+      "generation_mode": "ai_generated_diagram",
+      "layout_spec": "3열 단계별 화살표 박스 (1단계 단일 핵심 도구 → 2단계 통합 운영 어시스턴트 → 3단계 산업 특화 자동화 OS)",
+      "purpose": "단일 기능에 머물지 않고 플랫폼·OS로 확장되는 장기 비전과 투자 매력도 제시",
+      "evaluation_impact": "E-05, E-08 (BM 고도화 및 후속 투자 매력도)"
+    },
+    {
+      "visual_id": "VIS-14",
+      "type": "team_profile_cards",
+      "name": "팀원·자문 프로필 사진 + 역할·역량 카드",
+      "generation_mode": "user_photo_evidence",
+      "layout_spec": "행별 2열 카드 (좌측 프로필 사진 | 우측 직책·역할·전공/경력·관련 실행 실적 불릿)",
+      "purpose": "계획을 실제로 완수할 수 있는 균형 잡힌 팀 구성과 실행 이력 강조",
+      "evaluation_impact": "E-04 (팀 구성 적절성 및 실행력)"
+    },
+    {
+      "visual_id": "VIS-15",
+      "type": "appendix_product_screens",
+      "name": "[별첨] 고해상도 서비스·관리자 화면 상세 캡처",
+      "generation_mode": "ui_mockup_or_screenshot",
+      "layout_spec": "페이지당 1~2개 대형 스크린샷 + 하단 화면 설명 캡션 (사용자 상담/실행 화면, 관리자 통계·관리 대시보드)",
+      "purpose": "본문 요약 이미지를 실제 동작 수준의 고해상도 UI로 뒷받침",
+      "evaluation_impact": "E-02 (구현 완성도 및 실현 가능성)"
+    },
+    {
+      "visual_id": "VIS-16",
+      "type": "appendix_credentials",
+      "name": "[별첨] 연구실적·특허·논문·수상 증빙 캡처",
+      "generation_mode": "user_photo_evidence",
+      "layout_spec": "증빙 문서/논문 목록/특허·수상 내역 캡처 페이지",
+      "purpose": "기술력 및 팀 역량 주장에 대한 객관적 증빙 첨부",
+      "evaluation_impact": "E-03, E-04 (객관적 기술·실적 증빙)"
+    }
+  ],
+  "sections": [
+    {
+      "id": "P",
+      "code": "Q1",
+      "name": "문제 인식 (Problem)",
+      "subtitle": "아이디어의 개발 동기·목적 및 목표 시장 분석",
+      "slots": [
+        {
+          "id": "P-1-1",
+          "title": "창업아이템 개발 배경 및 필요성",
+          "required": true,
+          "researchable": true,
+          "writing_pattern": [
+            "핵심 문제를 '고객의 기대수준 vs 실제 경험의 격차' 프레임으로 1~2문장 정의",
+            "공인 기관 조사·보도자료·통계로 문제의 보편성 뒷받침",
+            "정량적 손실/비용 산출식 제시 (예: 일 발생 빈도 × 1회 소요시간 × 연간 영업일 × 시간당 비용 = 연간 비용)",
+            "기존 대안(수작업·레거시 솔루션·기존 AI)의 구조적 한계와 실제 실패/이탈 수치 제시"
+          ],
+          "recommended_visuals": [
+            { "visual_id": "VIS-01", "required": true, "placement": "섹션 최상단", "caption_pattern": "[도메인] 핵심 문제 실태 보도 및 현장 사례" },
+            { "visual_id": "VIS-02", "required": true, "placement": "문제 현황 본문 하단", "caption_pattern": "[공인기관명] 실태조사 결과 및 현황 ([기준연도])" },
+            { "visual_id": "VIS-03", "required": false, "placement": "기존 대안 한계 본문 상단", "caption_pattern": "최근 [N]년간 [도메인] 도입 추이 및 기존 대안의 한계" }
+          ],
+          "sub_fields": [
+            { "key": "core_problem_gap", "label": "핵심 문제 정의 (기대 vs 현실 격차)", "source_type": "user_or_ai" },
+            { "key": "social_cost_formula", "label": "정량적 손실·비용 산출 근거", "source_type": "user_or_research" },
+            { "key": "legacy_limitations", "label": "기존 대안의 한계 및 실패 사례", "source_type": "research" }
+          ],
+          "prompt_question": "타깃 고객이 현재 가장 크게 겪는 불편은 무엇이며, 기존 방식으로는 왜 해결되지 않나요? (빈도·소요시간·비용을 아시면 함께 알려주세요)"
+        },
+        {
+          "id": "P-1-2",
+          "title": "목표시장(고객) 현황 및 경쟁사 분석",
+          "required": true,
+          "researchable": true,
+          "writing_pattern": [
+            "TAM(전체 시장) → SAM(유효 시장) → SOM(초기 수익 시장) 3단계 규모와 구체적 산출식(타깃 모수 × 객단가) 제시",
+            "1차년도 현실적 초기 확보 목표(고객 수 × 계약 단가 = 예상 매출) 명시",
+            "테스트베드 → 인접 세그먼트 → 전국/전체 시장으로 이어지는 단계적 진입 경로 서술",
+            "경쟁사 비교표 작성 (자사 vs 대형/전통 대안 vs 범용 AI — 도입방식, 구축기간, 초기비용, 데이터구축, 연동성, 관리기능, 분석기능, 확장성, 유지보수)"
+          ],
+          "recommended_visuals": [
+            { "visual_id": "VIS-04", "required": true, "placement": "목표 시장 규모 서두", "caption_pattern": "[타깃 시장] TAM-SAM-SOM 규모 및 초기 거점 시장 산출" }
+          ],
+          "expected_tables": [
+            {
+              "name": "TAM-SAM-SOM 시장 규모",
+              "columns": ["구분", "정의", "규모 및 산출 근거"]
+            },
+            {
+              "name": "경쟁사 비교표",
+              "columns": ["비교 항목", "자사 서비스", "기존 대형/전통 대안", "범용 AI / 기존 도구"]
+            }
+          ],
+          "sub_fields": [
+            { "key": "tam_sam_som", "label": "TAM / SAM / SOM 규모 및 산출식", "source_type": "research" },
+            { "key": "beachhead_market", "label": "초기 거점 시장(테스트베드) 및 1차년도 목표", "source_type": "user_or_ai" },
+            { "key": "competitor_matrix", "label": "경쟁사 다차원 비교 및 시장 공백", "source_type": "research" }
+          ],
+          "prompt_question": "가장 먼저 공략할 핵심 고객군(초기 시장)과 예상 객단가, 그리고 고객이 지금 대신 쓰고 있는 경쟁 서비스는 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "code": "Q2",
+      "name": "실현가능성 (Solution)",
+      "subtitle": "아이디어의 개발 방안, 준비 정도, 차별화 방안",
+      "slots": [
+        {
+          "id": "S1-2-1",
+          "title": "창업아이템 현황(준비 정도) 및 수요 검증",
+          "required": true,
+          "researchable": false,
+          "writing_pattern": [
+            "제품의 한 줄 포지셔닝, 핵심 기능 모듈(4~6개), 주요 화면 구성(사용자/관리자/분석 등) 정리",
+            "핵심 기술 기반 및 IP·특허·기술사업화(또는 독자 데이터) 전략 명시",
+            "개발·준비 현황표 작성 (데이터, 핵심 엔진, MVP, 실증 등 항목별 완료/진행률/예정)",
+            "현장 인터뷰·수요조사 기반 VoC(사용자 요구사항) 매핑표 작성 (사용자 유형 | 실제 발화 | 반영 기능)",
+            "가설 검증 시나리오표 작성 (H1~H4 | 가설 내용 | 측정 지표 | 목표치 | 검증 방법)"
+          ],
+          "recommended_visuals": [
+            { "visual_id": "VIS-05", "required": true, "placement": "섹션 최상단", "caption_pattern": "핵심 서비스 주요 화면 구성 (사용자 / 관리자 / 분석)" },
+            { "visual_id": "VIS-06", "required": false, "placement": "기술사업화 기반 하단", "caption_pattern": "핵심 원천기술 및 연구 자문 역량" },
+            { "visual_id": "VIS-07", "required": true, "placement": "VoC 표 상단", "caption_pattern": "현장 인터뷰·잠재사용자 수요조사 및 피드백 확보 현황" },
+            { "visual_id": "VIS-08", "required": false, "placement": "대외 검증 문단 상단", "caption_pattern": "대외 발표·경진대회·포럼 검증 실적" }
+          ],
+          "expected_tables": [
+            {
+              "name": "개발·준비 현황표",
+              "columns": ["구분", "준비 현황"]
+            },
+            {
+              "name": "사용자 요구사항(VoC) 매핑표",
+              "columns": ["사용자 유형", "현장 요구사항(발화) 및 반영 기능"]
+            },
+            {
+              "name": "가설 검증 시나리오표",
+              "columns": ["가설", "내용", "측정 지표", "목표치", "검증 방법"]
+            }
+          ],
+          "sub_fields": [
+            { "key": "product_overview", "label": "제품 포지셔닝 및 핵심 기능 모듈", "source_type": "user_or_ai" },
+            { "key": "readiness_status", "label": "현재 개발·준비 현황 및 대외 검증 실적", "source_type": "user" },
+            { "key": "voc_and_hypotheses", "label": "잠재고객 VoC 및 핵심 가설 검증 계획", "source_type": "user_or_ai" }
+          ],
+          "prompt_question": "현재 어디까지 만들어져 있나요(기획/프로토타입/MVP/실증)? 잠재 고객과 인터뷰하거나 피드백을 받은 내용이 있다면 알려주세요."
+        },
+        {
+          "id": "S1-2-2",
+          "title": "창업아이템의 실현 및 구체화 방안",
+          "required": true,
+          "researchable": false,
+          "writing_pattern": [
+            "핵심 데이터·서비스 파이프라인 4단계 제시 (입력 데이터 → 처리/AI 엔진 → 사용자·관리자 출력 → 로그 기반 지속학습)",
+            "도메인 특화 기술 차별화 요소(정확도 보장, 최신성 자동 갱신, Human-in-the-Loop 검수 등) 구체화",
+            "단일 공통 엔진 기반 확장 구조(신규 고객 온보딩 시 재개발 없이 데이터/설정만 교체)로 비용·기간 우위 입증"
+          ],
+          "recommended_visuals": [
+            { "visual_id": "VIS-09", "required": true, "placement": "섹션 최상단", "caption_pattern": "[서비스명] 핵심 데이터·AI 처리 파이프라인" },
+            { "visual_id": "VIS-10", "required": true, "placement": "지식 파이프라인 설명 하단", "caption_pattern": "운영 데이터 기반 지속학습 선순환 구조" },
+            { "visual_id": "VIS-11", "required": false, "placement": "확장 구조 설명 하단", "caption_pattern": "핵심 기술 기반 플랫폼 실증 및 사업화 밸류체인" }
+          ],
+          "sub_fields": [
+            { "key": "core_pipeline", "label": "핵심 기술·데이터 파이프라인 구조", "source_type": "user_or_ai" },
+            { "key": "technical_moat", "label": "기술적 진입장벽(Moat) 및 품질 보증 체계", "source_type": "user_or_ai" },
+            { "key": "scalable_architecture", "label": "반복 확장 가능한 제품 아키텍처", "source_type": "user_or_ai" }
+          ],
+          "prompt_question": "경쟁사가 쉽게 따라 하기 어려운 핵심 기술·데이터 구조나, 고객이 늘어날수록 더 좋아지는 장치가 있나요?"
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "code": "Q3",
+      "name": "성장전략 (Scale-up)",
+      "subtitle": "사업화 계획, 추진일정, 자금 소요 및 조달 계획",
+      "slots": [
+        {
+          "id": "S2-3-1",
+          "title": "비즈니스 모델(BM) 및 수익 구조",
+          "required": true,
+          "researchable": true,
+          "writing_pattern": [
+            "이해관계자 간 가치·데이터·수익 흐름 요약",
+            "일회성 수익과 반복 매출(SaaS 구독·유지보수·부가 옵션·데이터 리포트)을 결합한 수익 모델표 작성",
+            "각 수익 항목별 구체적 단가 범위와 제공 범위 명시"
+          ],
+          "recommended_visuals": [
+            { "visual_id": "VIS-12", "required": true, "placement": "수익 모델표 상단", "caption_pattern": "이해관계자 가치 흐름 및 복합 수익모델(BM) 구조도" }
+          ],
+          "expected_tables": [
+            {
+              "name": "수익 모델(BM) 구성표",
+              "columns": ["수익 항목", "과금 구조 및 단가", "제공 내용"]
+            }
+          ],
+          "sub_fields": [
+            { "key": "revenue_streams", "label": "수익원 구성 (초기·구독·부가 매출)", "source_type": "user_or_ai" },
+            { "key": "pricing_rationale", "label": "가격 책정 근거 및 반복 매출 구조", "source_type": "user_or_research" }
+          ],
+          "prompt_question": "누구에게 어떤 방식(구독, 건당 수수료, 구축+구독 등)으로 얼마를 받을 계획인가요?"
+        },
+        {
+          "id": "S2-3-2",
+          "title": "도입 전/후 가치 비교 및 시장 확대 로드맵",
+          "required": true,
+          "researchable": false,
+          "writing_pattern": [
+            "도입 전(As-Is) vs 도입 후(To-Be) 5개 핵심 항목 1:1 비교표 제시",
+            "제품 진화 3단계 제시 (단일 핵심 기능 → 통합 운영 도구 → 산업 특화 OS/자동화 플랫폼)",
+            "4단계 시장 확산 로드맵표 제시 (1단계 실증·레퍼런스 → 2단계 인접 권역/세그먼트 → 3단계 전국 확산 → 4단계 인접 시장 진출)",
+            "실증 파트너십·네트워크 활용 확보 전략 구체화"
+          ],
+          "recommended_visuals": [
+            { "visual_id": "VIS-13", "required": true, "placement": "시장 확대 전략 서두", "caption_pattern": "[서비스명] 3단계 제품 진화 및 시장 확장 전략" }
+          ],
+          "expected_tables": [
+            {
+              "name": "도입 전/후(As-Is vs To-Be) 비교표",
+              "columns": ["도입 전 (As-Is)", "도입 후 (To-Be)"]
+            },
+            {
+              "name": "단계별 시장 확산 로드맵",
+              "columns": ["단계", "주요 추진 내용"]
+            }
+          ],
+          "sub_fields": [
+            { "key": "as_is_to_be", "label": "도입 전/후 핵심 변화 비교", "source_type": "user_or_ai" },
+            { "key": "expansion_roadmap", "label": "제품 진화 및 단계별 시장 확산 전략", "source_type": "user_or_ai" }
+          ],
+          "prompt_question": "첫 고객(레퍼런스)을 확보한 뒤 어떤 순서로 인접 시장이나 타 업종으로 확장할 계획인가요?"
+        },
+        {
+          "id": "S2-3-3",
+          "title": "사업화 자금 조달 계획 및 3개년 성장 지표(KPI)·매출 목표",
+          "required": true,
+          "researchable": true,
+          "writing_pattern": [
+            "시기별 자금 조달 계획표 작성 (단기 지원사업/초기 자금 → 중기 R&D/사업화 → 장기 민간투자/TIPS 등 구분)",
+            "3개년 핵심 KPI 및 예상 매출표 작성 (도입 고객 수, 월간 사용량, 효율 개선율, 자동화율, 예상 매출)",
+            "표 하단에 모든 지표별 구체적 산출 근거(가정·공식) 명시"
+          ],
+          "expected_tables": [
+            {
+              "name": "사업화 자금 조달 계획표",
+              "columns": ["시기", "자금 조달 수단(지원사업·투자 등)", "규모"]
+            },
+            {
+              "name": "3개년 KPI 및 예상 매출표",
+              "columns": ["구분", "1차년도", "2차년도", "3차년도"]
+            }
+          ],
+          "sub_fields": [
+            { "key": "funding_plan", "label": "단기·중장기 자금 조달 계획", "source_type": "user_or_research" },
+            { "key": "kpi_and_revenue_projection", "label": "3개년 KPI·매출 목표 및 산출 근거", "source_type": "user_or_ai" }
+          ],
+          "prompt_question": "향후 1~3년간 목표 고객 수·매출 목표와, 필요한 자금을 어떤 지원사업이나 투자로 조달할 계획인가요?"
+        }
+      ]
+    },
+    {
+      "id": "T",
+      "code": "Q4",
+      "name": "팀 구성 및 향후 발전방안 (Team & Development)",
+      "subtitle": "데이터·사업 확장, 단기 예산·마일스톤, 팀 역량",
+      "slots": [
+        {
+          "id": "T-4-1",
+          "title": "데이터 자산화, 단기 지원금 집행 계획 및 마일스톤",
+          "required": true,
+          "researchable": false,
+          "writing_pattern": [
+            "축적 데이터의 자산화 3단계 (서비스 정확도 고도화 → 분석/컨설팅 신규 수익화 → 수요 예측/의사결정 지원)",
+            "타 업종 수평 확장 가능성(핵심 엔진 유지 + 도메인 데이터 교체)",
+            "단기 지원금/초기 예산 집행표 (항목 | 금액 | 용도 | 검증 산출물, 합계 및 최종 목표 성과)",
+            "단기 실행 마일스톤표 (M1 → M2 → M3 월별 핵심 과업 및 유료 전환 연계)"
+          ],
+          "expected_tables": [
+            {
+              "name": "단기 자금 집행 계획표",
+              "columns": ["항목", "금액", "용도", "산출물"]
+            },
+            {
+              "name": "단기 추진 마일스톤(3개월)",
+              "columns": ["기간", "주요 추진 내용 및 산출물"]
+            }
+          ],
+          "sub_fields": [
+            { "key": "data_asset_expansion", "label": "데이터 자산화 및 타 업종 확장 계획", "source_type": "user_or_ai" },
+            { "key": "budget_allocation", "label": "단기 사업비 집행 계획 및 산출물", "source_type": "user_or_ai" },
+            { "key": "short_term_milestones", "label": "3개월 실행 마일스톤", "source_type": "user_or_ai" }
+          ],
+          "prompt_question": "지원금을 받게 된다면 가장 먼저 어디에 얼마를 쓰고, 3개월 안에 어떤 결과물(마일스톤)을 만드실 건가요?"
+        },
+        {
+          "id": "T-4-2",
+          "title": "팀 구성 전략 및 실행 역량",
+          "required": true,
+          "researchable": false,
+          "writing_pattern": [
+            "대표자 및 핵심 팀원별 역할·전공/경력·관련 프로젝트/실증 실적·담당 업무를 구조화",
+            "제품 개발(AI/데이터/웹)과 사업개발/현장 운영 역량의 균형 강조",
+            "필요 시 외부 자문위원·멘토·협력 네트워크의 역할 명시"
+          ],
+          "recommended_visuals": [
+            { "visual_id": "VIS-14", "required": true, "placement": "팀원 소개 블록", "caption_pattern": "핵심 팀원 및 자문 프로필 카드" }
+          ],
+          "expected_tables": [
+            {
+              "name": "팀 구성 및 역량표",
+              "columns": ["역할", "담당 영역", "핵심 경력 및 실행 실적"]
+            }
+          ],
+          "sub_fields": [
+            { "key": "team_members", "label": "대표자 및 핵심 팀원 역할·역량", "source_type": "user" },
+            { "key": "advisors_and_hiring", "label": "자문·협력 네트워크 또는 추가 채용 계획", "source_type": "user" }
+          ],
+          "prompt_question": "현재 팀 구성원(또는 대표자 본인)의 역할과 이 아이템을 실행할 수 있는 핵심 경력·실적을 알려주세요."
+        }
+      ]
+    }
+  ],
+  "appendix_visuals": [
+    {
+      "visual_id": "VIS-15",
+      "required": true,
+      "caption_pattern": "[별첨] 핵심 서비스 사용자 화면 및 관리자 통합 대시보드 상세 캡처"
+    },
+    {
+      "visual_id": "VIS-16",
+      "required": false,
+      "caption_pattern": "[별첨] 핵심 기술·연구실적·특허·수상 증빙 자료"
+    }
+  ]
+}

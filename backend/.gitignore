@@ -1,0 +1,25 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Environment & Secrets (NFR-005)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Gradle / Java build outputs & local export storage
+.gradle/
+build/
+out/
+bin/
+logs/
+storage/
+*.log

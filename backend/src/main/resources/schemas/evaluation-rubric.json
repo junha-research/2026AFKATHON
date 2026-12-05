@@ -1,0 +1,174 @@
+{
+  "$schema_version": "1.0.0",
+  "title": "초기 창업기업 사업계획서 심사 채점표 스키마 (비식별화 추상화 기준)",
+  "description": "실제 창업 지원기관 심사 평가표의 100점 만점 배점 구조와 심사위원 공통 감점 패턴만 추상화하고, 기관·심사위원·특정 기업 관련 식별 정보를 모두 제거한 평가 루브릭입니다.",
+  "total_score": 100,
+  "rating_scale_anchors": [
+    { "ratio": 1.0, "label": "Exceptional", "ten_point_anchor": 10, "fifteen_point_anchor": 15, "description": "정량 근거·차별성·실행 계획이 완결되어 즉시 투자/선정 검토 가능" },
+    { "ratio": 0.8, "label": "Excellent", "ten_point_anchor": 8, "fifteen_point_anchor": 12, "description": "핵심 논리와 근거가 우수하나 일부 세부 수치·확장성 보강 필요" },
+    { "ratio": 0.6, "label": "Good", "ten_point_anchor": 6, "fifteen_point_anchor": 9, "description": "기본 방향은 타당하나 구체적 검증 데이터·진입장벽·수익화 근거가 부족" },
+    { "ratio": 0.4, "label": "Average", "ten_point_anchor": 4, "fifteen_point_anchor": 6, "description": "아이디어 수준에 머물러 있으며 시장성·실현가능성·계획의 구체성 미흡" },
+    { "ratio": 0.2, "label": "Poor", "ten_point_anchor": 2, "fifteen_point_anchor": 3, "description": "핵심 항목 누락 또는 논리적 모순·근거 부재" }
+  ],
+  "eligibility_tiers": [
+    { "min_score": 80, "max_score": 100, "label": "후속 미팅 희망 (우수)" },
+    { "min_score": 65, "max_score": 79, "label": "관심 있으나 보완 필요" },
+    { "min_score": 0, "max_score": 64, "label": "보완 우선 필요 (경쟁력 재정비)" }
+  ],
+  "categories": [
+    {
+      "id": "CAT-1",
+      "name": "사업성",
+      "max_score": 30,
+      "mapped_psst_sections": ["P", "S1"],
+      "criteria": [
+        {
+          "id": "E-01",
+          "name": "문제 인식 및 시장성",
+          "max_score": 15,
+          "mapped_slots": ["P-1-1", "P-1-2"],
+          "checkpoints": [
+            "해결하고자 하는 문제의 명확성과 임팩트",
+            "시장 규모(TAM/SAM/SOM) 및 타당한 수요 근거(통계·현장 수치) 제시"
+          ],
+          "common_deduction_patterns": [
+            "서론이 길고 핵심 문제가 누구나 이해할 수 있게 임팩트 있게 압축되지 않음",
+            "시장 규모가 추상적이거나 객관적 출처·산출 공식이 누락됨",
+            "현장 검증 없이 추정만으로 고객 수요를 주장함"
+          ]
+        },
+        {
+          "id": "E-02",
+          "name": "사업 모델의 실현 가능성",
+          "max_score": 15,
+          "mapped_slots": ["S1-2-1", "S2-3-1"],
+          "checkpoints": [
+            "제품·서비스의 구체성 및 완결된 해결 범위",
+            "수익모델의 현실성과 실제 수익 창출 가능성"
+          ],
+          "common_deduction_patterns": [
+            "궁극적으로 내세우는 완결형 솔루션까지 실제로 구현할 수 있는지 단계적 검증 계획이 부족함",
+            "단발성 납품/외주 영업 모델처럼 보여 반복 수익 창출의 현실성이 약함",
+            "다양한 실제 적용 케이스와 구체적 수행 목표가 빠져 있음"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CAT-2",
+      "name": "경쟁력",
+      "max_score": 30,
+      "mapped_psst_sections": ["P", "S1", "T"],
+      "criteria": [
+        {
+          "id": "E-03",
+          "name": "경쟁 우위 및 차별성",
+          "max_score": 15,
+          "mapped_slots": ["P-1-2", "S1-2-2"],
+          "checkpoints": [
+            "경쟁사 대비 실용적이고 검증 가능한 차별적 요소",
+            "기술적·데이터적 진입장벽(Moat) 및 지속가능한 강점"
+          ],
+          "common_deduction_patterns": [
+            "경쟁사 대비 실용적인 비교 사례나 정량 우위 근거가 부족함",
+            "범용 AI 또는 기존 솔루션과 구분되는 명확한 기술적 진입장벽이 제시되지 않음",
+            "특정 초기 고객 프로젝트에 머물고 전체 시장으로 확장할 경쟁력이 보이지 않음"
+          ]
+        },
+        {
+          "id": "E-04",
+          "name": "팀 역량 및 실행력",
+          "max_score": 15,
+          "mapped_slots": ["S1-2-1", "T-4-2"],
+          "checkpoints": [
+            "제품 개발·사업개발·운영을 아우르는 팀 구성의 적절성",
+            "계획 이행력, 기존 추진 실적 및 현장 실행 증거"
+          ],
+          "common_deduction_patterns": [
+            "팀원별 역할과 프로젝트 핵심 과업 간의 연결이 모호함",
+            "말로만 현장 경험을 언급하고 실제 실행·검증 실적(MVP, 인터뷰, PoC 지표 등)이 부족함"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CAT-3",
+      "name": "성장 잠재력",
+      "max_score": 30,
+      "mapped_psst_sections": ["S2", "T"],
+      "criteria": [
+        {
+          "id": "E-05",
+          "name": "BM 고도화 및 수익 창출 계획",
+          "max_score": 10,
+          "mapped_slots": ["S2-3-1", "S2-3-2", "T-4-1"],
+          "checkpoints": [
+            "제품·서비스 고도화 방향성 (기능, 제품군, 타깃 확대 등)",
+            "수익 모델의 다변화 전략 (구독, 데이터, 부가사업 등)",
+            "고정 수익·반복 수익 구조화 설계 여부"
+          ],
+          "common_deduction_patterns": [
+            "초기 단일 고객/단발성 수익 이후 반복 매출(SaaS·데이터 상품 등)로 전환되는 구조가 약함",
+            "축적된 데이터를 활용한 후속 비즈니스 확장 논리가 구체적이지 않음"
+          ]
+        },
+        {
+          "id": "E-06",
+          "name": "자금 조달 및 운영 계획 (단기/장기)",
+          "max_score": 10,
+          "mapped_slots": ["S2-3-3", "T-4-1"],
+          "checkpoints": [
+            "자금 사용 계획의 구체성 (항목·금액·산출물 연계)",
+            "단기 생존 가능성 vs 장기 확장 전략의 명확한 구분",
+            "장기 로드맵 및 마일스톤의 현실성"
+          ],
+          "common_deduction_patterns": [
+            "예산 항목이 추상적이고 각 지출이 어떤 검증 산출물로 이어지는지 불명확함",
+            "단기 런웨이/생존 계획과 장기 스케일업 자금 조달이 구분되지 않음"
+          ]
+        },
+        {
+          "id": "E-07",
+          "name": "성장 지표(KPI) 수립 및 관리 체계",
+          "max_score": 10,
+          "mapped_slots": ["S1-2-1", "S2-3-3"],
+          "checkpoints": [
+            "매출, 사용자 수, 고객 유지율 등 명확한 정량 KPI 설정",
+            "지표 기반의 실행 전략 수립 여부",
+            "KPI를 통한 성과 측정 및 관리·피드백 체계 구축"
+          ],
+          "common_deduction_patterns": [
+            "목표 매출만 나열하고 선행 지표(고객 수, 유지율, 자동화율 등)와 산출 근거가 없음",
+            "측정된 KPI를 바탕으로 제품을 개선하는 관리·피드백 주기와 체계가 빠져 있음"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CAT-4",
+      "name": "투자 매력도",
+      "max_score": 10,
+      "mapped_psst_sections": ["S2", "T"],
+      "criteria": [
+        {
+          "id": "E-08",
+          "name": "투자 매력도 (후속 투자 유치 가능성)",
+          "max_score": 10,
+          "mapped_slots": ["P-1-2", "S2-3-2", "T-4-1"],
+          "checkpoints": [
+            "초기 거점 시장을 넘어 인접 시장·타 업종으로 확장 가능한 스케일업 잠재력",
+            "데이터·기술 해자 기반의 후속 투자 유치 및 기업가치 상승 논리"
+          ],
+          "common_deduction_patterns": [
+            "특정 틈새/단일 프로젝트에 갇혀 시장 확장 가능성과 후속 투자 스토리가 제한적으로 보임"
+          ]
+        }
+      ]
+    }
+  ],
+  "qualitative_feedback_template": {
+    "strengths": "매력적인 점 (문제 공감, 기술력, 확장성 등 강점 요약)",
+    "weaknesses": "부족한 점 (감점 원인과 구체적 보완 방향 — 원문 섹션 인용 필수)",
+    "narrative_advice": "문체·스토리텔링 제언 (AI 초안 특유의 추상적 표현 제거, 문제→솔루션→기술력→현장 근거의 명쾌한 전개)"
+  }
+}

@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.4.5'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.afkathon'
+version = '0.1.0'
+description = 'PSST 사업계획서 AI 코파일럿 백엔드 (2026 AFK 해커톤 MVP - 비인증/무저장 구조)'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Web & Validation & Observability (인증/권한 Spring Security 의도적 제외 - PRD FR-001)
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    // In-memory rate limiting cache (NFR-006: 서버 DB 영구 저장 없이 IP/세션 Rate Limit)
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+
+    // DOCX export (FR-007: 정부지원사업 PSST 양식 DOCX 생성)
+    implementation 'org.apache.poi:poi-ooxml:5.3.0'
+
+    // PDF parsing (BE_API_SPEC 4.1: POST /api/parse-pdf 텍스트·페이지 수 추출)
+    implementation 'org.apache.pdfbox:pdfbox:3.0.4'
+
+    // OpenAPI / Swagger UI (팀 프론트엔드 연동용)
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.6'
+
+    // Test
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-parameters')
+}
