@@ -1,4 +1,4 @@
-import { renderDocument } from '../../../ai/document.mjs';
+import { renderDocument } from '../shared/document.mjs';
 import { PSST_CATEGORIES } from '../data/psstSchema';
 import type { PsstCategoryKey, PsstDocument, PsstPreview, PsstSectionDoc, PsstSlot, ResearchSource } from '../types/psst';
 import type { ApiDocument, ApiEvidence, ApiSection, ApiSectionId, ApiSummarySlot, RenderedPart } from '../types/psstApi';
