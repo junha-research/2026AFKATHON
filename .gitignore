@@ -1,4 +1,8 @@
-node_modules/
+# Sensitive local reference PDFs (never commit raw personal/institutional documents)
+*.pdf
+
+# OS / Editor
+.DS_Store
 .env
-.env.*
-!.env.example
+.env.local
+.env.*.local
