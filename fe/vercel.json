@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/psst/:path*", "destination": "http://35.230.79.161:9999/api/psst/:path*" }
+  ]
+}
