@@ -1,10 +1,11 @@
 import { Eye, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { PSST_CATEGORIES, PSST_CATEGORY_ORDER } from '../data/psstSchema';
-import type { PsstCategoryKey, PsstDocument } from '../types/psst';
+import type { PsstCategoryKey, PsstPreview } from '../types/psst';
 
 interface LivePsstPreviewProps {
-  document: PsstDocument | null;
+  document: PsstPreview | null;
+  ideaPreview?: string;
   filledCount: number;
   totalCount: number;
   activeCategory?: PsstCategoryKey | null;
@@ -51,10 +52,11 @@ function renderInlineMarkers(text: string) {
 
 export function LivePsstPreview({
   document,
+  ideaPreview,
   filledCount,
   totalCount,
   activeCategory = null,
-  emptyGuideText = '좌측에 사업 아이디어를 입력하거나 PDF를 올리면 PSST 구조에 맞춰 실시간으로 초안이 표시됩니다.',
+  emptyGuideText = '아이디어를 입력한 뒤 슬롯 분석을 실행하면 PSST 구성 항목을 확인할 수 있습니다.',
   maxBodyHeightClass = 'max-h-[540px]',
 }: LivePsstPreviewProps) {
   const [selectedTab, setSelectedTab] = useState<'ALL' | PsstCategoryKey>('ALL');
@@ -79,9 +81,11 @@ export function LivePsstPreview({
               실시간 반영
             </span>
           </div>
-          <span className="tabular-nums rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-            슬롯 {filledCount}/{totalCount}
-          </span>
+          {totalCount > 0 && (
+            <span className="tabular-nums rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+              슬롯 {filledCount}/{totalCount}
+            </span>
+          )}
         </div>
 
         <div className="mt-2.5 flex flex-wrap gap-1">
@@ -119,9 +123,9 @@ export function LivePsstPreview({
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600">
               <div className="flex items-center gap-2 font-semibold text-slate-800">
                 <FileText className="h-4 w-4 text-blue-700" aria-hidden="true" />
-                입력 대기 중
+                {ideaPreview ? '입력한 아이디어 · 분석 전' : '입력 대기 중'}
               </div>
-              <p className="mt-1.5">{emptyGuideText}</p>
+              <p className="mt-1.5 whitespace-pre-line break-words">{ideaPreview || emptyGuideText}</p>
             </div>
             {PSST_CATEGORY_ORDER.map((cat) => {
               const meta = PSST_CATEGORIES[cat];
@@ -166,7 +170,7 @@ export function LivePsstPreview({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs font-bold text-slate-900">
-                      {section.code}
+                      {PSST_CATEGORIES[cat].code}
                     </h4>
                     {section.missingSlotLabels.length > 0 ? (
                       <span className="tabular-nums rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">

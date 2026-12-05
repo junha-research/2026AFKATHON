@@ -1,9 +1,10 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import * as copilotService from '../services/copilotService';
 import { STORAGE_KEY } from '../services/storage';
+import { editedTeam, evidence, installApiFixture, revisedProblem, sourceProblem } from './apiFixture';
 
 function assertNfr003Accessibility(container: HTMLElement) {
   const inputs = container.querySelectorAll('input, textarea');
@@ -22,8 +23,10 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
     window.localStorage.clear();
     vi.restoreAllMocks();
   });
+  afterEach(() => vi.unstubAllGlobals());
 
-  it('blocks empty/short input and runs full 3-step flow with Before -> After score gain and localStorage restore', async () => {
+  it('renders the API workflow, preserves other sections, and shows a real negative regrade after restore', async () => {
+    const transport = installApiFixture({ noEvidenceFirst: true });
     const user = userEvent.setup();
     const { container, unmount } = render(<App />);
 
@@ -34,6 +37,7 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
     // 빈 입력 차단 확인
     await user.click(screen.getByRole('button', { name: /PSST 슬롯 분석 시작/i }));
     expect(screen.getByRole('alert')).toHaveTextContent(/창업 아이디어를 입력하거나 PDF 파일을 업로드해 주세요/i);
+    expect(transport).not.toHaveBeenCalled();
 
     // 1클릭 예시 체험 시작 -> Step 2 진입
     await user.click(screen.getByRole('button', { name: /예시 아이디어로 체험하기/i }));
@@ -50,12 +54,15 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
     // Step 2: 웹 조사 실행 -> 출처 URL 및 [출처 확인됨] 배지 표시
     const researchBtns = screen.getAllByRole('button', { name: /AI 조사하기/i });
     await user.click(researchBtns[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('[사용자 입력 필요]');
+    await user.click(screen.getByRole('button', { name: /^다시 시도$/i }));
     await waitFor(
       () => {
         expect(screen.getAllByText('[출처 확인됨]').length).toBeGreaterThanOrEqual(1);
       },
       { timeout: 3000 },
     );
+    expect(screen.getByRole('link', { name: evidence.title })).toHaveAttribute('href', evidence.url);
 
     // Step 2: 채팅 답변으로 빈칸 보완
     const chatInput = screen.getByPlaceholderText(/답변을 입력하면 선택한 PSST 슬롯에 자동 반영/i);
@@ -67,6 +74,7 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
       },
       { timeout: 3000 },
     );
+    expect(transport.mock.calls.map(([url]) => url)).not.toContain('/api/psst/chat-slot');
 
     // Step 3: PSST 사업계획서 생성
     await user.click(screen.getByRole('button', { name: /PSST 사업계획서 생성/i }));
@@ -88,7 +96,7 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
     });
     const copyBtns = screen.getAllByRole('button', { name: /섹션 복사/i });
     await user.click(copyBtns[0]);
-    expect(writeTextMock).toHaveBeenCalledTimes(1);
+    expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining(sourceProblem));
     expect(await screen.findByText(/복사 완료/i)).toBeInTheDocument();
 
     // 채점 실행 (FR-005)
@@ -111,17 +119,21 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
       },
       { timeout: 3000 },
     );
+    expect(screen.getByText(revisedProblem)).toBeInTheDocument();
+    expect(screen.queryByText(sourceProblem)).not.toBeInTheDocument();
 
     // 채팅으로 특정 섹션 수정 요청 (FR-006)
     const sectionChatInput = screen.getByPlaceholderText(/섹션 수정 요청/i);
-    await user.type(sectionChatInput, '초기 파일럿 매장 10곳 검증 계획을 추가해줘');
+    await user.click(screen.getByRole('button', { name: /T · 팀구성/i }));
+    await user.type(sectionChatInput, '제품 개발과 운영 점검의 역할을 분리해줘');
     await user.click(screen.getByRole('button', { name: /수정 반영/i }));
     await waitFor(
       () => {
-        expect(screen.getAllByText(/초기 파일럿 매장 10곳 검증 계획/i).length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText(editedTeam)).toBeInTheDocument();
       },
       { timeout: 3000 },
     );
+    expect(screen.getByText(revisedProblem)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /지금 재채점/i }));
     await waitFor(
@@ -130,6 +142,7 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
       },
       { timeout: 3000 },
     );
+    expect(screen.getByText('-2점')).toBeInTheDocument();
 
     // FR-008: localStorage 저장 확인 및 리마운트 복원 검증
     expect(window.localStorage.getItem(STORAGE_KEY)).not.toBeNull();
@@ -186,6 +199,7 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
   });
 
   it('updates right-side live PSST preview immediately while typing in Step 1 and editing slots in Step 2', async () => {
+    installApiFixture();
     const user = userEvent.setup();
     render(<App />);
 
@@ -208,12 +222,26 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
     );
 
     const livePreview2 = screen.getByRole('region', { name: /실시간 PSST 미리보기/i });
-    const slotTextarea = screen.getByLabelText(/핵심 고객 문제 및 현장 페인포인트 내용/i);
+    const slotTextarea = screen.getByLabelText(/제품 기능 내용/i);
     await user.clear(slotTextarea);
     await user.type(slotTextarea, '반려견 알레르기 사료 선택이 어렵습니다.');
 
     expect(
       within(livePreview2).getByText(/반려견 알레르기 사료 선택이 어렵습니다\./i),
     ).toBeInTheDocument();
+  });
+
+  it('keeps the entered idea on API rate limit and retries analysis without filling synthetic slots', async () => {
+    installApiFixture({ rateLimitFirst: true });
+    const user = userEvent.setup();
+    render(<App />);
+    const idea = '반려동물 맞춤 영양 식단 정기 구독 서비스';
+    await user.type(screen.getByLabelText(/나의 사업 아이디어/i), idea);
+    await user.click(screen.getByRole('button', { name: /PSST 슬롯 분석 시작/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('요청 한도에 도달했습니다.');
+    expect(screen.getByLabelText(/나의 사업 아이디어/i)).toHaveValue(idea);
+    expect(screen.queryByRole('button', { name: /PSST 사업계획서 생성/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /다시 시도/i }));
+    expect(await screen.findByRole('button', { name: /PSST 사업계획서 생성/i })).toBeInTheDocument();
   });
 });

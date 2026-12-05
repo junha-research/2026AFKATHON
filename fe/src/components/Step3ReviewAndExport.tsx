@@ -155,7 +155,7 @@ export function Step3ReviewAndExport({
 
   const verifiedRefs = psstDoc.references.filter((r) => r.badge === '출처 확인됨');
   const scoreDelta =
-    previousGrading && currentGrading
+    !hasUnscoredEdits && previousGrading && currentGrading
       ? currentGrading.totalScore - previousGrading.totalScore
       : null;
 
@@ -309,8 +309,8 @@ export function Step3ReviewAndExport({
                       </button>
                     </div>
 
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                      {section.summary}
+                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                      {renderFormattedBullet(section.summary)}
                     </p>
 
                     <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-800">
@@ -414,7 +414,7 @@ export function Step3ReviewAndExport({
                 강원창경 채점표 기준 진단
               </div>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                생성된 PSST 초안을 심사 기준(문제인식·실현가능성·성장전략·팀역량·근거신뢰성)으로 채점하고,
+                생성된 PSST 초안을 승인된 심사 채점표 기준으로 평가하고,
                 원문 인용 기반의 감점 사유와 원클릭 개선 제안을 받아보세요.
               </p>
               <button
@@ -499,10 +499,6 @@ export function Step3ReviewAndExport({
                     </button>
                   </div>
                 )}
-
-                <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                  {currentGrading.summaryFeedback}
-                </p>
               </div>
 
               {/* 항목별 채점 & 개선 제안 카드 */}
@@ -511,7 +507,7 @@ export function Step3ReviewAndExport({
                   const prevCrit = previousGrading?.criteria.find(
                     (c) => c.id === criterion.id,
                   );
-                  const critDelta = prevCrit
+                  const critDelta = scoreDelta !== null && prevCrit
                     ? criterion.score - prevCrit.score
                     : null;
                   const pct = Math.round(
@@ -525,7 +521,7 @@ export function Step3ReviewAndExport({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <CategoryBadge category={criterion.category} />
+                          {criterion.category && <CategoryBadge category={criterion.category} />}
                           <h3 className="mt-1.5 text-sm font-bold text-slate-900">
                             {criterion.name}
                           </h3>
@@ -556,14 +552,19 @@ export function Step3ReviewAndExport({
                         />
                       </div>
 
-                      <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 text-xs">
-                        <p className="font-semibold text-slate-800">
-                          감점·보완 근거: <span className="font-normal text-slate-700">{criterion.deductionReason}</span>
-                        </p>
-                        <blockquote className="border-l-2 border-slate-300 pl-2.5 text-slate-600 italic">
-                          “{criterion.quotedEvidence}”
-                        </blockquote>
-                      </div>
+                      {criterion.deductionReason && (
+                        <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 text-xs">
+                          <p className="font-semibold text-slate-800">
+                            감점·보완 근거: <span className="font-normal text-slate-700">{criterion.deductionReason}</span>
+                          </p>
+                          {criterion.quotedEvidence && (
+                            <blockquote className="border-l-2 border-slate-300 pl-2.5 text-slate-600 italic">
+                              “{criterion.quotedEvidence}”
+                            </blockquote>
+                          )}
+                          {criterion.missingSlotLabel && <p className="text-slate-600">누락된 항목: {criterion.missingSlotLabel}</p>}
+                        </div>
+                      )}
 
                       <div className="mt-3 space-y-2">
                         {criterion.suggestions.map((sug) => {
@@ -582,21 +583,18 @@ export function Step3ReviewAndExport({
                                       className="mr-1 inline h-3.5 w-3.5 text-blue-700"
                                       aria-hidden="true"
                                     />
-                                    {sug.title}
+                                    수정 제안
                                   </p>
                                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                                    {sug.rationale}
+                                    {sug.instruction}
                                   </p>
                                 </div>
-                                <span className="tabular-nums shrink-0 rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-blue-700 border border-blue-200">
-                                  +{sug.expectedGain}점 기대
-                                </span>
                               </div>
 
                               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                                 <button
                                   type="button"
-                                  disabled={isLoading || sug.applied}
+                                  disabled={isLoading || hasUnscoredEdits || sug.applied}
                                   onClick={() => onApplySuggestion(sug)}
                                   className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                                     sug.applied
@@ -672,6 +670,7 @@ export function Step3ReviewAndExport({
                     id="section-chat-edit-input"
                     type="text"
                     value={sectionInstruction}
+                    maxLength={2500}
                     disabled={isLoading}
                     onChange={(e) => setSectionInstruction(e.target.value)}
                     placeholder={`${PSST_CATEGORIES[selectedEditSection].shortLabel} 섹션 수정 요청 (예: 목표 고객 수치를 구체화해줘)`}

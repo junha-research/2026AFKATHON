@@ -2,7 +2,7 @@ import type { ProgressCallback } from './copilotService';
 
 export const MAX_PDF_SIZE_BYTES = 20 * 1024 * 1024;
 const MAX_LOCAL_PAGES = 25;
-const MAX_IDEA_TEXT_CHARS = 6000;
+const MAX_IDEA_TEXT_CHARS = 4500;
 
 export class PdfValidationError extends Error {
   constructor(message: string) {
@@ -88,7 +88,7 @@ export async function extractTextFromPdfLocally(
 
   const truncated =
     combined.length > MAX_IDEA_TEXT_CHARS
-      ? `${combined.slice(0, MAX_IDEA_TEXT_CHARS).trim()}…`
+      ? `${combined.slice(0, MAX_IDEA_TEXT_CHARS - 1).trim()}…`
       : combined;
 
   onProgress?.('PDF 텍스트 추출 완료', 100);

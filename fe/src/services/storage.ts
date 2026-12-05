@@ -1,7 +1,7 @@
 import type { WorkspaceState } from '../types/psst';
 
 export const STORAGE_KEY = 'psst_copilot_workspace_v1';
-export const CURRENT_STATE_VERSION = 1;
+export const CURRENT_STATE_VERSION = 2;
 
 export function createInitialWorkspaceState(): WorkspaceState {
   return {
@@ -10,6 +10,7 @@ export function createInitialWorkspaceState(): WorkspaceState {
     ideaInput: '',
     uploadedPdf: null,
     projectTitle: '',
+    slotsVersion: null,
     slots: [],
     activeSlotId: null,
     chatMessages: [],
@@ -27,7 +28,10 @@ export function loadWorkspaceState(): WorkspaceState {
     if (!raw) return createInitialWorkspaceState();
     const parsed = JSON.parse(raw) as Partial<WorkspaceState>;
     if (parsed.version !== CURRENT_STATE_VERSION) {
-      return createInitialWorkspaceState();
+      const initial = createInitialWorkspaceState();
+      return parsed.version === 1 && typeof parsed.ideaInput === 'string'
+        ? { ...initial, ideaInput: parsed.ideaInput, uploadedPdf: parsed.uploadedPdf ?? null }
+        : initial;
     }
     return {
       ...createInitialWorkspaceState(),

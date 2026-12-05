@@ -8,8 +8,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { PSST_CATEGORIES, PSST_CATEGORY_ORDER } from '../data/psstSchema';
-import { generatePsstDocumentLocally } from '../services/mockCopilotEngine';
+import { DEFAULT_EXAMPLE_IDEA, PSST_CATEGORIES, PSST_CATEGORY_ORDER } from '../data/psstSchema';
+import { previewSlots } from '../services/documentView';
 import type {
   ChatMessage,
   PsstCategoryKey,
@@ -32,8 +32,8 @@ interface Step2WorkspaceProps {
   onChangeProjectTitle: (title: string) => void;
   onUpdateSlotValue: (slotId: string, value: string) => void;
   onSelectActiveSlot: (slotId: string) => void;
-  onResearchSlot: (slotId: string, options?: { simulateFailure?: boolean }) => void;
-  onResearchAllPending: () => void;
+  onResearchSlot: (slotId: string, topic: string) => void;
+  onResearchAllPending: (topic: string) => void;
   onSendChat: (message: string) => void;
   onGenerateDocument: () => void;
 }
@@ -55,6 +55,10 @@ export function Step2Workspace({
 }: Step2WorkspaceProps) {
   const [filter, setFilter] = useState<'ALL' | PsstCategoryKey>('ALL');
   const [chatInput, setChatInput] = useState('');
+  const [researchTopic, setResearchTopic] = useState(() =>
+    ideaInput === DEFAULT_EXAMPLE_IDEA.prompt ? '국내 소형 카페·음식점의 식자재 발주와 음식물 폐기 현황' : '',
+  );
+  const canResearch = !isLoading && Boolean(researchTopic.trim());
 
   const filledCount = slots.filter((s) => s.status === 'filled').length;
   const researchPendingCount = slots.filter(
@@ -70,14 +74,14 @@ export function Step2Workspace({
   const activeSlot = slots.find((s) => s.id === activeSlotId) ?? null;
 
   const liveDocument = useMemo(
-    () => generatePsstDocumentLocally(projectTitle, ideaInput, slots),
+    () => previewSlots(projectTitle, ideaInput, slots),
     [projectTitle, ideaInput, slots],
   );
 
   const handleChatSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = chatInput.trim();
-    if (!trimmed || isLoading) return;
+    if (!trimmed || isLoading || !activeSlot) return;
     setChatInput('');
     onSendChat(trimmed);
   };
@@ -98,6 +102,7 @@ export function Step2Workspace({
               id="project-title-input"
               type="text"
               value={projectTitle}
+              disabled={isLoading}
               onChange={(e) => onChangeProjectTitle(e.target.value)}
               placeholder="사업 아이템 또는 과제명을 입력하세요"
               className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-base font-bold text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 sm:text-lg"
@@ -122,8 +127,8 @@ export function Step2Workspace({
             {researchPendingCount > 0 && (
               <button
                 type="button"
-                disabled={isLoading}
-                onClick={onResearchAllPending}
+                disabled={!canResearch}
+                onClick={() => onResearchAllPending(researchTopic)}
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-sky-800 transition-colors hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
@@ -141,6 +146,22 @@ export function Step2Workspace({
             </button>
           </div>
         </div>
+        {slots.some((slot) => slot.researchQuery) && (
+          <div className="mt-4">
+            <label htmlFor="research-topic" className="block text-xs font-semibold text-slate-600">공개 웹 검색어</label>
+            <input
+              id="research-topic"
+              type="text"
+              value={researchTopic}
+              maxLength={300}
+              disabled={isLoading}
+              onChange={(event) => setResearchTopic(event.target.value)}
+              placeholder="예: 국내 소형 음식점 식자재 발주 현황"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm"
+            />
+            <p className="mt-1 text-xs text-slate-500">검색 서비스에 이 검색어가 전송됩니다. 개인정보나 비공개 사업 정보를 입력하지 마세요.</p>
+          </div>
+        )}
       </section>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -213,8 +234,8 @@ export function Step2Workspace({
                       {slot.researchQuery && (
                         <button
                           type="button"
-                          disabled={isLoading}
-                          onClick={() => onResearchSlot(slot.id)}
+                          disabled={!canResearch}
+                          onClick={() => onResearchSlot(slot.id, researchTopic)}
                           className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-60"
                         >
                           <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -224,6 +245,7 @@ export function Step2Workspace({
                       {slot.status !== 'filled' && (
                         <button
                           type="button"
+                          disabled={isLoading}
                           onClick={() => onSelectActiveSlot(slot.id)}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                         >
@@ -241,6 +263,8 @@ export function Step2Workspace({
                     <textarea
                       id={`slot-input-${slot.id}`}
                       rows={3}
+                      maxLength={2500}
+                      disabled={isLoading}
                       value={slot.value}
                       onChange={(e) => onUpdateSlotValue(slot.id, e.target.value)}
                       placeholder={
@@ -261,8 +285,8 @@ export function Step2Workspace({
                       <span>{slot.researchError}</span>
                       <button
                         type="button"
-                        disabled={isLoading}
-                        onClick={() => onResearchSlot(slot.id)}
+                        disabled={!canResearch}
+                        onClick={() => onResearchSlot(slot.id, researchTopic)}
                         className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 font-semibold text-white hover:bg-rose-700"
                       >
                         <RefreshCw className="h-3 w-3" aria-hidden="true" />
@@ -279,7 +303,7 @@ export function Step2Workspace({
                       <ul className="space-y-1.5">
                         {slot.sources.map((src) => (
                           <li
-                            key={`${slot.id}-${src.url}-${src.title}`}
+                            key={src.id}
                             className="flex flex-col gap-1 rounded-lg bg-white p-2 text-xs border border-slate-100"
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -361,14 +385,15 @@ export function Step2Workspace({
                     id="slot-chat-input"
                     type="text"
                     value={chatInput}
-                    disabled={isLoading}
+                    maxLength={2500}
+                    disabled={isLoading || !activeSlot}
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder="답변을 입력하면 선택한 PSST 슬롯에 자동 반영됩니다..."
                     className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
                   />
                   <button
                     type="submit"
-                    disabled={isLoading || !chatInput.trim()}
+                    disabled={isLoading || !activeSlot || !chatInput.trim()}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />

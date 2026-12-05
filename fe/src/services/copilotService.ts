@@ -1,302 +1,172 @@
-import type {
-  ChatMessage,
-  GradingReport,
-  ImprovementSuggestion,
-  PsstCategoryKey,
-  PsstDocument,
-  PsstSlot,
-  UploadedPdfMeta,
-} from '../types/psst';
-import {
-  analyzeIdeaLocally,
-  applyChatReplyLocally,
-  applyImprovementToDocumentLocally,
-  applySectionChatEditLocally,
-  generatePsstDocumentLocally,
-  gradePsstDocumentLocally,
-  researchSlotLocally,
-} from './mockCopilotEngine';
-import {
-  extractTextFromPdfLocally,
-  PdfValidationError,
-  validatePdfFile,
-} from './pdfParser';
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/$/, '');
-
-export const isRemoteApiConfigured = Boolean(API_BASE_URL);
+import { DEFAULT_EXAMPLE_IDEA } from '../data/psstSchema';
+import type { GradingReport, ImprovementSuggestion, PsstCategoryKey, PsstDocument, PsstSlot, UploadedPdfMeta } from '../types/psst';
+import type { ApiConfig, ApiDocument, ApiDraftSource, ApiGrade, ApiPatch, ApiResearch } from '../types/psstApi';
+import { API_SECTION_IDS, overview, replaceDocumentSection, toDocumentView, toResearchSource, UI_CATEGORY_KEYS } from './documentView';
+import { extractTextFromPdfLocally, PdfValidationError } from './pdfParser';
 
 export class CopilotServiceError extends Error {
-  status?: number;
-  isRateLimited: boolean;
-
-  constructor(message: string, status?: number) {
+  constructor(message: string, readonly retryable = true) {
     super(message);
     this.name = 'CopilotServiceError';
-    this.status = status;
-    this.isRateLimited = status === 429;
   }
 }
 
 export type ProgressCallback = (label: string, percent: number) => void;
 
-async function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 24000);
+async function request<T>(stage: string, body?: unknown): Promise<T> {
+  const signal = AbortSignal.timeout(28_000);
   try {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
+    const response = await fetch(`/api/psst/${stage}`, {
+      signal,
+      ...(body !== undefined && {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      }),
     });
-    if (res.status === 429) {
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
       throw new CopilotServiceError(
-        '요청 횟수 제한(Rate Limit)을 초과했습니다. 잠시 후 다시 시도해 주세요.',
-        429,
+        data?.error?.message ?? `PSST AI 서버 요청에 실패했습니다. (HTTP ${response.status})`,
+        data?.error?.retryable ?? (response.status >= 500 || response.status === 429),
       );
     }
-    if (!res.ok) {
-      throw new CopilotServiceError(
-        `서버 응답 오류가 발생했습니다. (HTTP ${res.status})`,
-        res.status,
-      );
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new CopilotServiceError('PSST AI 서버에 연결하지 못했습니다. API 연결 설정을 확인해 주세요.');
     }
-    return (await res.json()) as T;
+    return await response.json();
   } catch (err) {
     if (err instanceof CopilotServiceError) throw err;
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new CopilotServiceError('응답 시간이 초과되었습니다. 다시 시도해 주세요.');
-    }
-    throw new CopilotServiceError('네트워크 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
-  } finally {
-    window.clearTimeout(timeout);
+    throw new CopilotServiceError(signal.aborted
+      ? '응답 시간이 초과되었습니다. 다시 시도해 주세요.'
+      : 'PSST AI 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
   }
 }
 
-export async function parseIdeaPdf(
-  file: File,
-  onProgress?: ProgressCallback,
-): Promise<{
-  extractedText: string;
-  meta: UploadedPdfMeta;
-}> {
-  try {
-    validatePdfFile(file);
-  } catch (err) {
-    if (err instanceof PdfValidationError) {
-      throw new CopilotServiceError(err.message);
-    }
-    throw err;
-  }
-
-  if (isRemoteApiConfigured) {
-    onProgress?.('서버로 PDF를 전송해 사업 아이디어를 추출하는 중...', 45);
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 30000);
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch(`${API_BASE_URL}/api/parse-pdf`, {
-        method: 'POST',
-        body: formData,
-        signal: controller.signal,
-      });
-      if (res.status === 429) {
-        throw new CopilotServiceError(
-          '요청 횟수 제한(Rate Limit)을 초과했습니다. 잠시 후 다시 시도해 주세요.',
-          429,
-        );
-      }
-      if (res.status === 413) {
-        throw new CopilotServiceError(
-          'PDF 파일 용량이 서버 허용 한도를 초과했습니다.',
-          413,
-        );
-      }
-      if (!res.ok) {
-        throw new CopilotServiceError(
-          `PDF 분석 요청 중 오류가 발생했습니다. (HTTP ${res.status})`,
-          res.status,
-        );
-      }
-      const data = (await res.json()) as {
-        extractedText?: string;
-        summaryIdea?: string;
-        fileName?: string;
-        pageCount?: number;
-      };
-      const text = (data.summaryIdea ?? data.extractedText ?? '').trim();
-      if (!text) {
-        throw new CopilotServiceError(
-          'PDF에서 사업 아이디어 텍스트를 추출하지 못했습니다.',
-        );
-      }
-      onProgress?.('PDF 분석 완료', 100);
-      return {
-        extractedText: text,
-        meta: {
-          fileName: data.fileName ?? file.name,
-          fileSize: file.size,
-          pageCount: data.pageCount ?? 1,
-          extractedLength: text.length,
-        },
-      };
-    } catch (err) {
-      if (err instanceof CopilotServiceError) throw err;
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        throw new CopilotServiceError('PDF 분석 시간이 초과되었습니다. 다시 시도해 주세요.');
-      }
-      throw new CopilotServiceError('PDF 업로드 중 네트워크 오류가 발생했습니다.');
-    } finally {
-      window.clearTimeout(timeout);
-    }
-  }
-
+export async function parseIdeaPdf(file: File, onProgress?: ProgressCallback): Promise<{ extractedText: string; meta: UploadedPdfMeta }> {
   try {
     const parsed = await extractTextFromPdfLocally(file, onProgress);
     return {
       extractedText: parsed.extractedText,
       meta: {
-        fileName: parsed.fileName,
-        fileSize: parsed.fileSize,
-        pageCount: parsed.pageCount,
-        extractedLength: parsed.extractedText.length,
+        fileName: parsed.fileName, fileSize: parsed.fileSize,
+        pageCount: parsed.pageCount, extractedLength: parsed.extractedText.length,
       },
     };
   } catch (err) {
-    if (err instanceof PdfValidationError) {
-      throw new CopilotServiceError(err.message);
-    }
-    throw new CopilotServiceError(
-      'PDF 파일을 읽는 중 오류가 발생했습니다. 손상되지 않은 PDF 파일인지 확인해 주세요.',
-    );
+    throw new CopilotServiceError(err instanceof PdfValidationError ? err.message
+      : 'PDF 파일을 읽는 중 오류가 발생했습니다. 손상되지 않은 PDF 파일인지 확인해 주세요.', false);
   }
 }
 
-export async function analyzeIdea(
-  idea: string,
-  onProgress?: ProgressCallback,
-): Promise<{
-  projectTitle: string;
-  slots: PsstSlot[];
-  initialMessages: ChatMessage[];
-  firstActiveSlotId: string | null;
-}> {
-  if (isRemoteApiConfigured) {
-    onProgress?.('서버에서 PSST 슬롯 구조를 분석하는 중...', 40);
-    return postJson('/api/analyze-idea', { idea });
+export async function analyzeIdea(idea: string, onProgress?: ProgressCallback) {
+  onProgress?.('서버에서 PSST 슬롯을 분석하는 중...', 35);
+  const config = (await request<ApiConfig>('config')).slots;
+  if (!config) throw new CopilotServiceError('서버에 승인된 PSST 슬롯 정의가 없습니다.', false);
+  const analysis = await request<ApiDraftSource>('analyze', { idea });
+  if (analysis.slotsVersion !== config.version) {
+    throw new CopilotServiceError('슬롯 정의가 변경되었습니다. 아이디어 분석을 다시 시도해 주세요.');
   }
-  onProgress?.('아이디어 핵심 문맥 파악 중...', 30);
-  await delay(180);
-  onProgress?.('PSST 4대 영역 슬롯 추출 중...', 75);
-  await delay(180);
-  const result = analyzeIdeaLocally(idea);
-  onProgress?.('슬롯 분석 완료', 100);
-  return result;
+  const selections = new Map(analysis.slots.map((slot) => [slot.id, slot]));
+  const slots: PsstSlot[] = config.slots.map((definition) => {
+    const slot = selections.get(definition.id);
+    if (!slot) throw new CopilotServiceError('서버 분석에서 PSST 슬롯이 누락되었습니다.');
+    const value = slot.value;
+    return {
+      id: definition.id, category: UI_CATEGORY_KEYS[definition.sectionId], label: definition.label,
+      description: definition.completeWhen, questionPrompt: slot.question ?? undefined,
+      researchQuery: definition.research?.hint, sources: [], evidence: [], apiValue: value,
+      value: value && 'text' in value ? value.text : '',
+      status: value ? 'filled' : definition.research ? 'needs_research' : 'needs_question',
+    };
+  });
+  const projectTitle = idea === DEFAULT_EXAMPLE_IDEA.prompt ? DEFAULT_EXAMPLE_IDEA.title : overview(idea).slice(0, 60);
+  return { slotsVersion: config.version, projectTitle, slots };
 }
 
-export async function researchSlot(
-  slot: PsstSlot,
-  idea: string,
-  options?: { simulateFailure?: boolean },
-  onProgress?: ProgressCallback,
-): Promise<PsstSlot> {
-  if (isRemoteApiConfigured && !options?.simulateFailure) {
-    onProgress?.(`'${slot.label}' 실시간 웹 검색 중...`, 50);
-    return postJson('/api/research-slot', { slot, idea });
-  }
-  onProgress?.(`'${slot.label}' 관련 공공·시장 자료 검색 중...`, 40);
-  await delay(220);
-  onProgress?.('출처 URL 및 신뢰도 검증 중...', 85);
-  await delay(160);
-  const updated = researchSlotLocally(slot, idea, options);
-  onProgress?.('조사 완료', 100);
-  return updated;
+export function updateSlotAnswer(slot: PsstSlot, value: string): PsstSlot {
+  if (value === slot.value) return slot;
+  const text = value.trim();
+  return {
+    ...slot, value, status: text ? 'filled' : slot.researchQuery ? 'needs_research' : 'needs_question',
+    apiValue: text ? { kind: 'answer', text } : null, evidence: [], sources: [],
+    reliability: undefined, researchError: undefined,
+  };
 }
 
-export async function sendSlotChatReply(
-  userText: string,
-  activeSlotId: string | null,
-  slots: PsstSlot[],
-): Promise<{
-  updatedSlots: PsstSlot[];
-  targetSlot: PsstSlot | null;
-  nextActiveSlotId: string | null;
-  assistantMessage: ChatMessage;
-}> {
-  if (isRemoteApiConfigured) {
-    return postJson('/api/chat-slot', { userText, activeSlotId, slots });
+export async function researchSlot(slot: PsstSlot, topic: string, onProgress?: ProgressCallback): Promise<PsstSlot> {
+  onProgress?.(`'${slot.label}' 실시간 웹 검색 중...`, 40);
+  const result = await request<ApiResearch>('research', { slotId: slot.id, topic: topic.trim() });
+  if (result.status === 'needs_input') {
+    return slot.apiValue
+      ? { ...slot, researchError: '이번 검색에서 근거를 확인하지 못했습니다. 기존 내용은 유지했습니다.' }
+      : { ...slot, status: 'needs_user_input', reliability: '사용자 입력 필요',
+          researchError: `${result.message} 신뢰할 수 있는 출처를 찾지 못했습니다.` };
   }
-  await delay(160);
-  return applyChatReplyLocally(userText, activeSlotId, slots);
+  return {
+    ...slot, status: 'filled', value: result.evidence.map(({ quote }) => quote).join('\n'),
+    apiValue: { kind: 'research', evidenceIds: result.evidence.map(({ id }) => id) },
+    evidence: result.evidence, sources: result.evidence.map(toResearchSource),
+    reliability: '출처 확인됨', researchError: undefined,
+  };
 }
 
 export async function generatePsstDocument(
-  projectTitle: string,
-  ideaInput: string,
-  slots: PsstSlot[],
-  onProgress?: ProgressCallback,
+  projectTitle: string, idea: string, slotsVersion: string, slots: PsstSlot[], onProgress?: ProgressCallback,
 ): Promise<PsstDocument> {
-  if (isRemoteApiConfigured) {
-    onProgress?.('PSST 표준 서식으로 사업계획서를 생성하는 중...', 50);
-    return postJson('/api/generate-psst', { projectTitle, ideaInput, slots });
-  }
-  onProgress?.('P·S·S·T 목차 및 요약 표 구성 중...', 35);
-  await delay(180);
-  onProgress?.('출처 인용 및 미입력 항목 검증 중...', 80);
-  await delay(180);
-  const doc = generatePsstDocumentLocally(projectTitle, ideaInput, slots);
-  onProgress?.('PSST 초안 생성 완료', 100);
-  return doc;
+  onProgress?.('PSST 사업계획서를 작성하는 중...', 40);
+  const body: ApiDraftSource = {
+    slotsVersion,
+    slots: slots.map(({ id, apiValue, questionPrompt }) => ({ id, value: apiValue, question: apiValue ? null : questionPrompt ?? null })),
+    evidence: slots.flatMap((slot) => slot.evidence),
+  };
+  const { document } = await request<{ document: ApiDocument }>('draft', body);
+  const definitions = slots.map(({ id, category, label }) => ({ id, sectionId: API_SECTION_IDS[category], label }));
+  return toDocumentView(document, definitions, {
+    projectTitle: projectTitle.trim() || 'PSST 사업계획서', oneLineSummary: overview(idea), generatedAt: new Date().toISOString(),
+  });
 }
 
-export async function gradePsstDocument(
-  doc: PsstDocument,
-  appliedSuggestionIds: string[],
-  onProgress?: ProgressCallback,
-): Promise<GradingReport> {
-  if (isRemoteApiConfigured) {
-    onProgress?.('강원창경 심사 기준으로 채점 중...', 50);
-    return postJson('/api/grade-psst', { document: doc, appliedSuggestionIds });
+export async function gradePsstDocument(doc: PsstDocument, onProgress?: ProgressCallback): Promise<GradingReport> {
+  onProgress?.('강원창경 심사 기준으로 채점 중...', 40);
+  const { grade } = await request<{ grade: ApiGrade }>('grade', { document: doc.apiDocument });
+  if (grade.revision !== doc.apiDocument.revision) {
+    throw new CopilotServiceError('채점 결과가 현재 문서 버전과 일치하지 않습니다.');
   }
-  onProgress?.('5개 심사 항목별 근거 문장 대조 중...', 45);
-  await delay(200);
-  onProgress?.('감점 사유 및 개선 제안 카드 생성 중...', 85);
-  await delay(180);
-  const report = gradePsstDocumentLocally(doc, appliedSuggestionIds);
-  onProgress?.('채점 완료', 100);
-  return report;
-}
-
-export async function applyImprovementSuggestion(
-  doc: PsstDocument,
-  suggestion: ImprovementSuggestion,
-  onProgress?: ProgressCallback,
-): Promise<PsstDocument> {
-  if (isRemoteApiConfigured) {
-    onProgress?.('선택한 섹션에 개선 제안을 반영하는 중...', 50);
-    return postJson('/api/apply-improvement', { document: doc, suggestion });
-  }
-  onProgress?.(`'${suggestion.targetSection}' 섹션 문안 보강 중...`, 60);
-  await delay(180);
-  const updated = applyImprovementToDocumentLocally(doc, suggestion);
-  onProgress?.('개선 반영 완료', 100);
-  return updated;
+  const labels = new Map(doc.slotDefinitions.map(({ id, label }) => [id, label]));
+  return {
+    revision: grade.revision, rubricVersion: grade.rubricVersion, scorer: grade.scorer,
+    totalScore: grade.total, maxTotalScore: grade.maxTotal,
+    criteria: grade.criteria.map(({ id, label, points, maxPoints, deduction }) => {
+      const category = deduction ? UI_CATEGORY_KEYS[deduction.sectionId] : undefined;
+      return {
+        id, name: label, score: points, maxScore: maxPoints, category,
+        deductionReason: deduction?.reason, quotedEvidence: deduction?.quote ?? undefined,
+        missingSlotLabel: deduction?.missingSlotId ? labels.get(deduction.missingSlotId) : undefined,
+        suggestions: deduction && category ? [{
+          id: `${grade.revision}:${id}`, revision: grade.revision, targetSection: category,
+          instruction: deduction.suggestion, applied: false,
+        }] : [],
+      };
+    }),
+  };
 }
 
 export async function applySectionChatEdit(
-  doc: PsstDocument,
-  targetSection: PsstCategoryKey,
-  instruction: string,
+  doc: PsstDocument, target: PsstCategoryKey, instruction: string, onProgress?: ProgressCallback,
 ): Promise<PsstDocument> {
-  if (isRemoteApiConfigured) {
-    return postJson('/api/edit-section', { document: doc, targetSection, instruction });
+  onProgress?.('선택한 PSST 섹션만 수정하는 중...', 40);
+  const sectionId = API_SECTION_IDS[target];
+  const patch = await request<ApiPatch>('revise', { document: doc.apiDocument, sectionId, instruction });
+  if (patch.baseRevision !== doc.apiDocument.revision || patch.section.id !== sectionId) {
+    throw new CopilotServiceError('수정 결과가 현재 문서 또는 선택한 섹션과 일치하지 않습니다.');
   }
-  await delay(160);
-  return applySectionChatEditLocally(doc, targetSection, instruction);
+  return replaceDocumentSection(doc, patch.section, patch.revision);
+}
+
+export function applyImprovementSuggestion(
+  doc: PsstDocument, suggestion: ImprovementSuggestion, onProgress?: ProgressCallback,
+): Promise<PsstDocument> {
+  if (suggestion.revision !== doc.apiDocument.revision) {
+    throw new CopilotServiceError('이 제안은 이전 문서에 대한 것입니다. 재채점 후 다시 시도해 주세요.', false);
+  }
+  return applySectionChatEdit(doc, suggestion.targetSection, suggestion.instruction, onProgress);
 }

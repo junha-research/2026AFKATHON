@@ -1,6 +1,5 @@
 import { FileText, RotateCcw, Save } from 'lucide-react';
 import { useState } from 'react';
-import { isRemoteApiConfigured } from '../services/copilotService';
 import type { WorkspaceStep } from '../types/psst';
 
 interface HeaderBarProps {
@@ -9,6 +8,7 @@ interface HeaderBarProps {
   canAccessStep3: boolean;
   lastSavedAt: string | null;
   hasData: boolean;
+  isLoading: boolean;
   onSelectStep: (step: WorkspaceStep) => void;
   onResetWorkspace: () => void;
 }
@@ -25,12 +25,14 @@ export function HeaderBar({
   canAccessStep3,
   lastSavedAt,
   hasData,
+  isLoading,
   onSelectStep,
   onResetWorkspace,
 }: HeaderBarProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const isStepEnabled = (step: WorkspaceStep) => {
+    if (isLoading) return false;
     if (step === 1) return true;
     if (step === 2) return canAccessStep2;
     return canAccessStep3;
@@ -48,9 +50,6 @@ export function HeaderBar({
               <div className="flex items-center gap-2">
                 <span className="text-base font-bold tracking-tight text-slate-900">
                   PSST AI 코파일럿
-                </span>
-                <span className="hidden rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 sm:inline-flex">
-                  {isRemoteApiConfigured ? 'API 연결됨' : '로컬 데모 엔진'}
                 </span>
               </div>
               <p className="text-xs text-slate-500">
@@ -101,6 +100,7 @@ export function HeaderBar({
             {hasData && (
               <button
                 type="button"
+                disabled={isLoading}
                 onClick={() => setConfirmOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
@@ -139,6 +139,7 @@ export function HeaderBar({
               </button>
               <button
                 type="button"
+                disabled={isLoading}
                 onClick={() => {
                   setConfirmOpen(false);
                   onResetWorkspace();

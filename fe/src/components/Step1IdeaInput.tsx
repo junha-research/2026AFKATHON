@@ -8,19 +8,15 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { isValidIdea } from '../../../ai/document.mjs';
 import {
-  useMemo,
   useRef,
   useState,
   type ChangeEvent,
   type DragEvent,
   type FormEvent,
 } from 'react';
-import { DEFAULT_EXAMPLE_IDEA, PSST_SLOT_TEMPLATES } from '../data/psstSchema';
-import {
-  analyzeIdeaLocally,
-  generatePsstDocumentLocally,
-} from '../services/mockCopilotEngine';
+import { DEFAULT_EXAMPLE_IDEA } from '../data/psstSchema';
 import type { UploadedPdfMeta } from '../types/psst';
 import { LivePsstPreview } from './LivePsstPreview';
 
@@ -35,7 +31,7 @@ interface Step1IdeaInputProps {
   onTryExample: () => void;
 }
 
-const MIN_IDEA_LENGTH = 10;
+const MAX_IDEA_LENGTH = 4500;
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes}B`;
@@ -56,28 +52,6 @@ export function Step1IdeaInput({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const livePreview = useMemo(() => {
-    const trimmed = ideaInput.trim();
-    if (!trimmed) {
-      return {
-        document: null,
-        filledCount: 0,
-        totalCount: PSST_SLOT_TEMPLATES.length,
-      };
-    }
-    const analyzed = analyzeIdeaLocally(trimmed);
-    const doc = generatePsstDocumentLocally(
-      analyzed.projectTitle,
-      trimmed,
-      analyzed.slots,
-    );
-    return {
-      document: doc,
-      filledCount: analyzed.slots.filter((s) => s.status === 'filled').length,
-      totalCount: analyzed.slots.length,
-    };
-  }, [ideaInput]);
 
   const handleFileSelected = (file: File | undefined) => {
     if (!file || isLoading) return;
@@ -117,10 +91,8 @@ export function Step1IdeaInput({
       );
       return;
     }
-    if (trimmed.length < MIN_IDEA_LENGTH) {
-      setValidationError(
-        `아이디어가 너무 짧습니다(${trimmed.length}자). 해결하려는 문제와 대상을 포함해 최소 ${MIN_IDEA_LENGTH}자 이상 입력해 주세요.`,
-      );
+    if (!isValidIdea(trimmed)) {
+      setValidationError('사업 아이디어를 글자가 포함된 8자 이상, 4,500자 이내로 입력해 주세요.');
       return;
     }
     setValidationError(null);
@@ -245,12 +217,13 @@ export function Step1IdeaInput({
                 나의 사업 아이디어
               </label>
               <span className="tabular-nums text-xs text-slate-500">
-                {ideaInput.trim().length}자 (최소 {MIN_IDEA_LENGTH}자)
+                {ideaInput.trim().length} / {MAX_IDEA_LENGTH}자
               </span>
             </div>
             <textarea
               id="idea-textarea"
               rows={5}
+              maxLength={MAX_IDEA_LENGTH}
               value={ideaInput}
               disabled={isLoading}
               onChange={(e) => {
@@ -277,7 +250,7 @@ export function Step1IdeaInput({
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-500">
-              입력한 아이디어와 초안은 서버 DB에 저장되지 않고 현재 브라우저에만 임시 저장됩니다.
+              아이디어 텍스트는 분석 시 AI 서비스로 전송되며, 작업 내용은 브라우저에 임시 저장됩니다.
             </p>
             <button
               type="submit"
@@ -323,7 +296,7 @@ export function Step1IdeaInput({
             채점 진단 · 원클릭 개선
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-600">
-            심사 기준별 점수와 원문 감점 근거를 확인하고, 개선 제안을 원클릭 반영해 점수 상승을 확인한 뒤 내보냅니다.
+            심사 기준별 점수와 원문 감점 근거를 확인하고, 개선 제안을 원클릭 반영해 점수 변화를 확인한 뒤 내보냅니다.
           </p>
         </div>
       </section>
@@ -347,9 +320,10 @@ export function Step1IdeaInput({
         <aside className="min-w-0 lg:col-span-5">
           <div className="lg:sticky lg:top-20">
             <LivePsstPreview
-              document={livePreview.document}
-              filledCount={livePreview.filledCount}
-              totalCount={livePreview.totalCount}
+              document={null}
+              ideaPreview={ideaInput.trim()}
+              filledCount={0}
+              totalCount={0}
               maxBodyHeightClass="lg:max-h-[calc(100vh-13rem)]"
             />
           </div>

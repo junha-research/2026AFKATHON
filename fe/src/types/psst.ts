@@ -1,3 +1,5 @@
+import type { ApiDocument, ApiEvidence, ApiSection, ApiSlotValue, ApiSummarySlot } from './psstApi';
+
 export type WorkspaceStep = 1 | 2 | 3;
 
 export type PsstCategoryKey = 'P' | 'S1' | 'S2' | 'T';
@@ -14,11 +16,11 @@ export type ReliabilityBadge =
   | '사용자 입력 필요';
 
 export interface ResearchSource {
+  id: string;
   title: string;
   url: string;
   snippet: string;
   badge: ReliabilityBadge;
-  retrievedAt: string;
 }
 
 export interface PsstSlot {
@@ -31,6 +33,8 @@ export interface PsstSlot {
   questionPrompt?: string;
   researchQuery?: string;
   sources: ResearchSource[];
+  apiValue: ApiSlotValue | null;
+  evidence: ApiEvidence[];
   reliability?: ReliabilityBadge;
   researchError?: string;
 }
@@ -62,52 +66,53 @@ export interface PsstSectionDoc {
   sources: ResearchSource[];
 }
 
-export interface PsstDocument {
+export interface PsstPreview {
   projectTitle: string;
   oneLineSummary: string;
+  sections: Record<PsstCategoryKey, Pick<PsstSectionDoc, 'title' | 'bullets' | 'missingSlotLabels'>>;
+}
+
+export interface PsstDocument extends PsstPreview {
   generatedAt: string;
   sections: Record<PsstCategoryKey, PsstSectionDoc>;
   references: ResearchSource[];
+  apiDocument: ApiDocument;
+  slotDefinitions: ApiSummarySlot[];
 }
 
 export interface ImprovementSuggestion {
   id: string;
-  criterionId: string;
+  revision: string;
   targetSection: PsstCategoryKey;
-  title: string;
-  rationale: string;
-  expectedGain: number;
-  proposedBullets: string[];
-  proposedSummaryNote: string;
+  instruction: string;
   applied: boolean;
 }
 
 export interface GradingCriterion {
   id: string;
-  category: PsstCategoryKey;
+  category?: PsstCategoryKey;
   name: string;
-  description: string;
   maxScore: number;
   score: number;
-  deductionReason: string;
-  quotedEvidence: string;
+  deductionReason?: string;
+  quotedEvidence?: string;
+  missingSlotLabel?: string;
   suggestions: ImprovementSuggestion[];
 }
 
 export interface GradingReport {
-  id: string;
-  gradedAt: string;
+  revision: string;
+  rubricVersion: string;
+  scorer: string;
   totalScore: number;
   maxTotalScore: number;
-  summaryFeedback: string;
   criteria: GradingCriterion[];
 }
 
 export interface SectionSnapshot {
   sectionKey: PsstCategoryKey;
-  previousSection: PsstSectionDoc;
+  previousSection: ApiSection;
   suggestionId: string;
-  appliedAt: string;
 }
 
 export interface UploadedPdfMeta {
@@ -123,6 +128,7 @@ export interface WorkspaceState {
   ideaInput: string;
   uploadedPdf: UploadedPdfMeta | null;
   projectTitle: string;
+  slotsVersion: string | null;
   slots: PsstSlot[];
   activeSlotId: string | null;
   chatMessages: ChatMessage[];
@@ -138,7 +144,6 @@ export type AsyncStage =
   | 'parsing_pdf'
   | 'analyzing'
   | 'researching'
-  | 'chatting'
   | 'generating'
   | 'grading'
   | 'improving';
