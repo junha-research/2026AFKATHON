@@ -136,16 +136,30 @@ export function gradeResults(results, document, view, rubric, scorer) {
   const criteria = rubric.criteria.map(({ id, label, maxPoints, sectionIds }) => {
     const { points, deduction } = indexed.get(id);
     if (!Number.isInteger(points) || points < 0 || points > maxPoints || (points < maxPoints) !== Boolean(deduction)) throw invalidAI();
+    let normalizedDeduction = null;
     if (deduction) {
       const { sectionId, quote, missingSlotId, reason, suggestion } = deduction;
       if (!sectionIds.includes(sectionId) || !korean.test(reason) || !korean.test(suggestion) ||
-        reason.length > 600 || suggestion.length > 600 || (quote === null) === (missingSlotId === null)) throw invalidAI();
-      if (quote !== null && (!quote.trim() || quote.length > 600 || !sections.get(sectionId)?.includes(quote))) throw invalidAI();
-      if (missingSlotId !== null && (!missing.has(missingSlotId) || sectionBySlot.get(missingSlotId) !== sectionId)) throw invalidAI();
+        reason.length > 600 || suggestion.length > 600) throw invalidAI();
+      const validMissingSlot = missingSlotId !== null && missing.has(missingSlotId) && sectionBySlot.get(missingSlotId) === sectionId;
+      const validQuote = quote !== null && Boolean(quote.trim()) && quote.length <= 600 && Boolean(sections.get(sectionId)?.includes(quote));
+      if (quote !== null && missingSlotId !== null) {
+        if (validMissingSlot) normalizedDeduction = { sectionId, quote: null, missingSlotId, reason, suggestion };
+        else if (validQuote) normalizedDeduction = { sectionId, quote, missingSlotId: null, reason, suggestion };
+        else throw invalidAI();
+      } else if (quote !== null) {
+        if (!validQuote) throw invalidAI();
+        normalizedDeduction = deduction;
+      } else if (missingSlotId !== null) {
+        if (!validMissingSlot) throw invalidAI();
+        normalizedDeduction = deduction;
+      } else {
+        throw invalidAI();
+      }
     }
     total += points;
     maxTotal += maxPoints;
-    return { id, label, points, maxPoints, deduction };
+    return { id, label, points, maxPoints, deduction: normalizedDeduction };
   });
   return { revision: document.revision, rubricVersion: rubric.version, scorer, total, maxTotal, criteria };
 }
@@ -216,7 +230,7 @@ export function createWorkflow({ router, slots: slotConfig, rubric, evidenceSecr
       const { value, scorer } = await router.complete({
         schema: gradeOutput, name: 'rubric_grade', grade: true, maxTokens: 5200,
         instructions: `${koreanOutput}\n평가 기준별로 점수 앵커와 제공된 섹션 원문만 사용하세요. 각 기준을 정확히 한 번 반환하세요. 만점이면 deduction=null입니다.
-감점 시 감점 사유와 실행 가능한 수정 한 가지를 작성하세요. 해당 원문의 연속 인용과 실제 빈 슬롯 ID 중 하나만 반환하세요. 인용하거나 누락된 섹션 안에서 수정 가능한 항목을 제안하세요.`,
+감점 시 감점 사유와 실행 가능한 수정 한 가지를 작성하세요. quote(해당 원문의 연속 인용)와 missingSlotId(실제 빈 슬롯 ID) 중 정확히 하나만 채우고 나머지 하나는 반드시 null로 반환하세요. 인용하거나 누락된 섹션 안에서 수정 가능한 항목을 제안하세요.`,
         data: { criteria: rubric.criteria, sections: Object.fromEntries(sectionTexts(view)), missingSlots: current.slots.filter((slot) => !slot.value).map(({ id }) => id) },
       });
       return { grade: gradeResults(value.results, current, view, rubric, scorer) };

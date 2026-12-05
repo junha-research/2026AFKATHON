@@ -139,6 +139,41 @@ test('grading rejects made-up quotes and scores outside the rubric', async () =>
   }
 });
 
+test('grading normalizes deductions when model supplies both quote and missingSlotId', async () => {
+  const initial = await fixtureWorkflow({ idea_slots: () => ({ slots: [
+    { id: 'customers', quote: null, question: '대상 고객은 누구인가요?' },
+    { id: 'prototype', quote: null, question: '시제품 기능은 무엇인가요?' },
+    { id: 'market', quote: null, question: null },
+    { id: 'capacity', quote: null, question: '팀 역량은 무엇인가요?' },
+  ] }) }).analyze({ idea });
+  const { document } = await fixtureWorkflow().draft(initial);
+
+  // Both valid missingSlotId and valid quote -> prefers valid missingSlotId and clears quote
+  const { grade: missingPreferred } = await fixtureWorkflow({
+    rubric_grade: () => ({ results: [{ criterionId: 'customers', points: 4, deduction: {
+      sectionId: 'problem', quote: problem, missingSlotId: 'customers', reason: '대상 고객이 누락되었습니다.', suggestion: '고객 정보를 입력하세요.',
+    } }] }),
+  }).grade({ document });
+  assert.equal(missingPreferred.criteria[0].deduction.missingSlotId, 'customers');
+  assert.equal(missingPreferred.criteria[0].deduction.quote, null);
+
+  // Invalid missingSlotId + valid quote -> falls back to valid quote and clears missingSlotId
+  const { grade: quoteFallback } = await fixtureWorkflow({
+    rubric_grade: () => ({ results: [{ criterionId: 'customers', points: 6, deduction: {
+      sectionId: 'problem', quote: problem, missingSlotId: 'prototype', reason: '구체적 근거가 부족합니다.', suggestion: '근거를 보강하세요.',
+    } }] }),
+  }).grade({ document });
+  assert.equal(quoteFallback.criteria[0].deduction.quote, problem);
+  assert.equal(quoteFallback.criteria[0].deduction.missingSlotId, null);
+
+  // Both invalid -> still rejected
+  await assert.rejects(fixtureWorkflow({
+    rubric_grade: () => ({ results: [{ criterionId: 'customers', points: 4, deduction: {
+      sectionId: 'problem', quote: '없는 문장입니다.', missingSlotId: 'prototype', reason: '근거 부족', suggestion: '보강 필요',
+    } }] }),
+  }).grade({ document }), { code: 'invalid_ai_output' });
+});
+
 test('default domain config uses the approved slot IDs, section mapping, and 100-point rubric', async () => {
   const { slots, rubric } = await loadDomainConfig();
   assert.equal(slots.slots.length, 9);
