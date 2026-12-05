@@ -61,6 +61,7 @@ export interface PsstSectionDoc {
   title: string;
   summary: string;
   bullets: string[];
+  highlightedBullets?: string[];
   table: PsstTable;
   missingSlotLabels: string[];
   sources: ResearchSource[];
@@ -135,6 +136,7 @@ export interface WorkspaceState {
   document: PsstDocument | null;
   previousGrading: GradingReport | null;
   currentGrading: GradingReport | null;
+  gradingHistory: GradingReport[];
   undoStack: SectionSnapshot[];
   lastSavedAt: string | null;
 }

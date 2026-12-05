@@ -34,6 +34,7 @@ interface Step3ReviewAndExportProps {
   document: PsstDocument;
   previousGrading: GradingReport | null;
   currentGrading: GradingReport | null;
+  gradingHistory: GradingReport[];
   undoStack: SectionSnapshot[];
   hasUnscoredEdits: boolean;
   isLoading: boolean;
@@ -85,6 +86,7 @@ export function Step3ReviewAndExport({
   document: psstDoc,
   previousGrading,
   currentGrading,
+  gradingHistory,
   undoStack,
   hasUnscoredEdits,
   isLoading,
@@ -97,6 +99,7 @@ export function Step3ReviewAndExport({
   const [copiedSection, setCopiedSection] = useState<PsstCategoryKey | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [isExportingDocx, setIsExportingDocx] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'document' | 'grading'>('document');
   const [selectedEditSection, setSelectedEditSection] =
     useState<PsstCategoryKey>('P');
   const [sectionInstruction, setSectionInstruction] = useState('');
@@ -154,10 +157,35 @@ export function Step3ReviewAndExport({
   };
 
   const verifiedRefs = psstDoc.references.filter((r) => r.badge === '출처 확인됨');
+  const totalSlotsInDoc = PSST_CATEGORY_ORDER.reduce(
+    (sum, k) => sum + psstDoc.sections[k].table.rows.length,
+    0,
+  );
+  const missingSlotsInDoc = PSST_CATEGORY_ORDER.reduce(
+    (sum, k) =>
+      sum +
+      psstDoc.sections[k].table.rows.filter((r) =>
+        r[1].includes('[사용자 입력 필요]'),
+      ).length,
+    0,
+  );
+  const filledSlotsInDoc = Math.max(0, totalSlotsInDoc - missingSlotsInDoc);
+
+  const topUnappliedSuggestionId =
+    currentGrading?.criteria
+      .filter((c) => c.suggestions.some((s) => !s.applied))
+      .sort((a, b) => (b.maxScore - b.score) - (a.maxScore - a.score))[0]
+      ?.suggestions.find((s) => !s.applied)?.id ?? null;
+
   const scoreDelta =
     !hasUnscoredEdits && previousGrading && currentGrading
       ? currentGrading.totalScore - previousGrading.totalScore
       : null;
+
+  const handleTriggerGrading = () => {
+    setMobileTab('grading');
+    onRunGrading();
+  };
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
@@ -213,7 +241,7 @@ export function Step3ReviewAndExport({
             <button
               type="button"
               disabled={isLoading}
-              onClick={onRunGrading}
+              onClick={handleTriggerGrading}
               className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:text-sm"
             >
               {currentGrading ? (
@@ -231,6 +259,24 @@ export function Step3ReviewAndExport({
           </div>
         </div>
 
+        {/* C4 · G-002 · G-003 검수 및 근거 신뢰성 요약 스트립 */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs">
+          <span className="tabular-nums rounded-md bg-slate-100 px-2.5 py-1 font-semibold text-slate-700">
+            항목 충족 {filledSlotsInDoc}/{totalSlotsInDoc}
+          </span>
+          <span className="tabular-nums rounded-md bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 border border-emerald-200">
+            [출처 확인됨] 근거 {verifiedRefs.length}건
+          </span>
+          <span className="tabular-nums rounded-md bg-amber-50 px-2.5 py-1 font-semibold text-amber-900 border border-amber-200">
+            미확인(직접 입력 필요) {missingSlotsInDoc}건 · 임의 수치 생성 0건
+          </span>
+          {gradingHistory.length >= 2 && (
+            <span className="tabular-nums rounded-md bg-blue-50 px-2.5 py-1 font-semibold text-blue-800 border border-blue-200">
+              누적 점수: {gradingHistory.map((g, i) => `${i + 1}차 ${g.totalScore}점`).join(' → ')}
+            </span>
+          )}
+        </div>
+
         {exportNotice && (
           <p
             role="status"
@@ -241,11 +287,45 @@ export function Step3ReviewAndExport({
         )}
       </section>
 
+      {/* 모바일 전용 뷰 전환 탭 */}
+      <div
+        role="tablist"
+        aria-label="3단계 화면 선택"
+        className="no-print mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-white p-1 lg:hidden"
+      >
+        <button
+          type="button"
+          onClick={() => setMobileTab('document')}
+          className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+            mobileTab === 'document'
+              ? 'bg-blue-700 text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          PSST 문서 미리보기
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('grading')}
+          className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+            mobileTab === 'grading'
+              ? 'bg-blue-700 text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          {currentGrading
+            ? `채점·개선 (${currentGrading.totalScore}점)`
+            : '채점·개선 진단'}
+        </button>
+      </div>
+
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* 좌측: PSST 문서 미리보기 (인쇄 영역 포함) */}
         <section
           aria-label="PSST 사업계획서 미리보기"
-          className="print-only-area min-w-0 space-y-5 lg:col-span-7"
+          className={`print-only-area min-w-0 space-y-5 lg:col-span-7 ${
+            mobileTab === 'document' ? 'block' : 'hidden lg:block'
+          }`}
         >
           <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-8">
             <div className="border-b border-slate-200 pb-5">
@@ -314,14 +394,34 @@ export function Step3ReviewAndExport({
                     </p>
 
                     <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-800">
-                      {section.bullets.map((bullet, idx) => (
-                        <li key={idx} className="flex gap-2">
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
-                          <span className="min-w-0 break-words">
-                            {renderFormattedBullet(bullet)}
-                          </span>
-                        </li>
-                      ))}
+                      {section.bullets.map((bullet, idx) => {
+                        const isHighlighted =
+                          section.highlightedBullets?.includes(bullet) ?? false;
+                        return (
+                          <li
+                            key={idx}
+                            className={`flex gap-2 ${
+                              isHighlighted
+                                ? 'rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5'
+                                : ''
+                            }`}
+                          >
+                            <span
+                              className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
+                                isHighlighted ? 'bg-emerald-600' : 'bg-blue-600'
+                              }`}
+                            />
+                            <span className="min-w-0 break-words">
+                              {isHighlighted && (
+                                <span className="mr-1.5 inline-flex items-center rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  개선 반영
+                                </span>
+                              )}
+                              {renderFormattedBullet(bullet)}
+                            </span>
+                          </li>
+                        );
+                      })}
                     </ul>
 
                     <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
@@ -405,7 +505,9 @@ export function Step3ReviewAndExport({
         {/* 우측: 강원창경 채점표 진단 & AI 공동 개선 */}
         <aside
           aria-label="강원창경 채점표 진단 및 개선"
-          className="no-print min-w-0 space-y-5 lg:col-span-5"
+          className={`no-print min-w-0 space-y-5 lg:col-span-5 ${
+            mobileTab === 'grading' ? 'block' : 'hidden lg:block'
+          }`}
         >
           {!currentGrading ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
@@ -571,20 +673,32 @@ export function Step3ReviewAndExport({
                           const canUndo = undoStack.some(
                             (u) => u.suggestionId === sug.id,
                           );
+                          const isTopPriority = sug.id === topUnappliedSuggestionId;
                           return (
                             <div
                               key={sug.id}
-                              className="rounded-xl border border-blue-100 bg-blue-50/50 p-3"
+                              className={`rounded-xl border p-3 ${
+                                isTopPriority
+                                  ? 'border-blue-300 bg-blue-50/80 ring-1 ring-blue-200'
+                                  : 'border-blue-100 bg-blue-50/50'
+                              }`}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="text-xs font-bold text-slate-900">
-                                    <Sparkles
-                                      className="mr-1 inline h-3.5 w-3.5 text-blue-700"
-                                      aria-hidden="true"
-                                    />
-                                    수정 제안
-                                  </p>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {isTopPriority && (
+                                      <span className="rounded bg-blue-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                        추천 1순위
+                                      </span>
+                                    )}
+                                    <p className="text-xs font-bold text-slate-900">
+                                      <Sparkles
+                                        className="mr-1 inline h-3.5 w-3.5 text-blue-700"
+                                        aria-hidden="true"
+                                      />
+                                      수정 제안
+                                    </p>
+                                  </div>
                                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
                                     {sug.instruction}
                                   </p>

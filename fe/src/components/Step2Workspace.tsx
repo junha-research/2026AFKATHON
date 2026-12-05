@@ -54,6 +54,8 @@ export function Step2Workspace({
   onGenerateDocument,
 }: Step2WorkspaceProps) {
   const [filter, setFilter] = useState<'ALL' | PsstCategoryKey>('ALL');
+  const [hideCompletedSlots, setHideCompletedSlots] = useState(false);
+  const [mobilePane, setMobilePane] = useState<'slots' | 'chat' | 'preview'>('slots');
   const [chatInput, setChatInput] = useState('');
   const [researchTopic, setResearchTopic] = useState(() =>
     ideaInput === DEFAULT_EXAMPLE_IDEA.prompt ? '국내 소형 카페·음식점의 식자재 발주와 음식물 폐기 현황' : '',
@@ -68,8 +70,11 @@ export function Step2Workspace({
     (s) => s.status === 'needs_question' || s.status === 'needs_user_input',
   ).length;
 
-  const visibleSlots =
-    filter === 'ALL' ? slots : slots.filter((s) => s.category === filter);
+  const visibleSlots = slots.filter((s) => {
+    if (filter !== 'ALL' && s.category !== filter) return false;
+    if (hideCompletedSlots && s.status === 'filled') return false;
+    return true;
+  });
 
   const activeSlot = slots.find((s) => s.id === activeSlotId) ?? null;
 
@@ -121,6 +126,11 @@ export function Step2Workspace({
                 질문/입력 필요 {questionPendingCount}
               </span>
             </div>
+            <p className="mt-2 text-xs text-slate-600">
+              {researchPendingCount > 0
+                ? '추천 진행: ① 미조사 항목 일괄 웹 조사로 출처 확보 → ② PSST 사업계획서 생성'
+                : '웹 조사가 완료되었습니다. 이제 "PSST 사업계획서 생성"을 눌러 채점·개선을 진행해 보세요.'}
+            </p>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -164,41 +174,98 @@ export function Step2Workspace({
         )}
       </section>
 
+      {/* 모바일 전용 뷰 전환 탭 */}
+      <div
+        role="tablist"
+        aria-label="2단계 작업 영역 선택"
+        className="mt-4 grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-white p-1 lg:hidden"
+      >
+        <button
+          type="button"
+          onClick={() => setMobilePane('slots')}
+          className={`rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
+            mobilePane === 'slots'
+              ? 'bg-blue-700 text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          슬롯 ({slots.length - filledCount} 남음)
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('chat')}
+          className={`rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
+            mobilePane === 'chat'
+              ? 'bg-blue-700 text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          AI 채팅
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('preview')}
+          className={`rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
+            mobilePane === 'preview'
+              ? 'bg-blue-700 text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          실시간 미리보기
+        </button>
+      </div>
+
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* 좌측: PSST 슬롯 보드 */}
         <section
           aria-label="PSST 구성 슬롯 목록"
-          className="min-w-0 space-y-4 lg:col-span-6"
+          className={`min-w-0 space-y-4 lg:col-span-6 ${
+            mobilePane === 'slots' ? 'block' : 'hidden lg:block'
+          }`}
         >
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setFilter('ALL')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  filter === 'ALL'
+                    ? 'bg-slate-900 text-white'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                전체 ({slots.length})
+              </button>
+              {PSST_CATEGORY_ORDER.map((cat) => {
+                const count = slots.filter((s) => s.category === cat).length;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFilter(cat)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      filter === cat
+                        ? 'bg-slate-900 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {PSST_CATEGORIES[cat].shortLabel} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
-              onClick={() => setFilter('ALL')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                filter === 'ALL'
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              onClick={() => setHideCompletedSlots((prev) => !prev)}
+              className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                hideCompletedSlots
+                  ? 'border-blue-300 bg-blue-50 text-blue-800'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
               }`}
             >
-              전체 ({slots.length})
+              {hideCompletedSlots ? '완료 포함 전체 보기' : '미완료만 보기'}
             </button>
-            {PSST_CATEGORY_ORDER.map((cat) => {
-              const count = slots.filter((s) => s.category === cat).length;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setFilter(cat)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    filter === cat
-                      ? 'bg-slate-900 text-white'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  {PSST_CATEGORIES[cat].shortLabel} ({count})
-                </button>
-              );
-            })}
           </div>
 
           <div className="space-y-3">
@@ -333,10 +400,16 @@ export function Step2Workspace({
         {/* 우측: 채팅 보완 + 실시간 PSST 문서 미리보기 */}
         <aside
           aria-label="빈칸 보완 AI 채팅 및 실시간 미리보기"
-          className="min-w-0 lg:col-span-6"
+          className={`min-w-0 lg:col-span-6 ${
+            mobilePane === 'slots' ? 'hidden lg:block' : 'block'
+          }`}
         >
           <div className="space-y-4 lg:sticky lg:top-20">
-            <div className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div
+              className={`flex-col rounded-2xl border border-slate-200 bg-white shadow-xs ${
+                mobilePane === 'chat' ? 'flex' : 'hidden lg:flex'
+              }`}
+            >
               <div className="border-b border-slate-200 px-5 py-3.5">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-blue-700" aria-hidden="true" />
@@ -403,13 +476,15 @@ export function Step2Workspace({
               </form>
             </div>
 
-            <LivePsstPreview
-              document={liveDocument}
-              filledCount={filledCount}
-              totalCount={slots.length}
-              activeCategory={activeSlot?.category ?? null}
-              maxBodyHeightClass="max-h-[360px]"
-            />
+            <div className={mobilePane === 'preview' ? 'block' : 'hidden lg:block'}>
+              <LivePsstPreview
+                document={liveDocument}
+                filledCount={filledCount}
+                totalCount={slots.length}
+                activeCategory={activeSlot?.category ?? null}
+                maxBodyHeightClass="max-h-[360px]"
+              />
+            </div>
           </div>
         </aside>
       </div>

@@ -131,6 +131,7 @@ export function App() {
           document: null,
           previousGrading: null,
           currentGrading: null,
+          gradingHistory: [],
           undoStack: [],
         }));
       });
@@ -228,6 +229,7 @@ export function App() {
         document: doc,
         previousGrading: null,
         currentGrading: null,
+        gradingHistory: [],
         undoStack: [],
       }));
     });
@@ -251,7 +253,19 @@ export function App() {
         const prior = prev.currentGrading;
         const baseline = prior?.revision === report.revision ? prev.previousGrading : prior;
         const comparable = baseline?.scorer === report.scorer && baseline.rubricVersion === report.rubricVersion;
-        return { ...prev, previousGrading: comparable ? baseline : null, currentGrading: report };
+        const existingHistory = prev.gradingHistory ?? [];
+        const nextHistory =
+          comparable || existingHistory.length === 0
+            ? prior?.revision === report.revision
+              ? existingHistory
+              : [...existingHistory, report]
+            : [report];
+        return {
+          ...prev,
+          previousGrading: comparable ? baseline : null,
+          currentGrading: report,
+          gradingHistory: nextHistory,
+        };
       });
     });
   }, [
@@ -330,7 +344,12 @@ export function App() {
 
         return {
           ...prev,
-          document: replaceDocumentSection(prev.document, snapshot.previousSection, crypto.randomUUID()),
+          document: replaceDocumentSection(
+            prev.document,
+            snapshot.previousSection,
+            crypto.randomUUID(),
+            { highlightChanges: false },
+          ),
           currentGrading: nextGrading,
           undoStack: prev.undoStack.filter(
             (u) => u.suggestionId !== suggestionId,
@@ -460,6 +479,7 @@ export function App() {
           document={workspace.document}
           previousGrading={workspace.previousGrading}
           currentGrading={workspace.currentGrading}
+          gradingHistory={workspace.gradingHistory ?? []}
           undoStack={workspace.undoStack}
           hasUnscoredEdits={hasUnscoredEdits}
           isLoading={isLoading}
