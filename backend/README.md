@@ -84,7 +84,7 @@ BACKEND_PORT=9999 SERVER_ADDRESS=0.0.0.0 AI_SERVER_URL=http://127.0.0.1:3000 \
 2. **백엔드 앞단 HTTPS(Nginx/Caddy 등) 사용 시 직접 호출**:
    TLS 종단 프록시 뒤에서 직접 호출할 때는 허용 오리진을 명시해 배포하세요.
    ```bash
-   CORS_ALLOWED_ORIGINS=https://*.vercel.app,https://<도메인>
+   CORS_ALLOWED_ORIGINS=https://fe-one-dusky.vercel.app,https://*.vercel.app,http://localhost:5173,http://127.0.0.1:5173
    ```
 
 주요 환경변수(`src/main/resources/application.yml` 기준):
@@ -95,7 +95,7 @@ BACKEND_PORT=9999 SERVER_ADDRESS=0.0.0.0 AI_SERVER_URL=http://127.0.0.1:3000 \
 - `AI_SERVER_URL` (기본값 빈 문자열, 동일 인스턴스 `ai/server.mjs` 연동 시 `http://127.0.0.1:3000`)
 - `GEMINI_API_KEY` (기본값 빈 문자열)
 - `GEMINI_MODEL`, `GEMINI_RESEARCH_MODEL`, `GEMINI_EVALUATION_MODEL` (기본값 `gemini-2.5-flash`)
-- `CORS_ALLOWED_ORIGINS` (기본값 `*`, 콤마 구분으로 `https://*.vercel.app` 패턴 지원)
+- `CORS_ALLOWED_ORIGINS` (기본값 `https://fe-one-dusky.vercel.app,https://*.vercel.app,http://localhost:5173,http://127.0.0.1:5173`, 콤마 구분으로 `https://*.vercel.app` 패턴 지원)
 - `STORAGE_ALLOW_PUBLIC_LISTING` (기본값 `false`)
 
 > **운영 주의사항 (Rate Limit)**: 백엔드 자체 Rate Limit 필터는 제거되었습니다(연속 버스트 요청 허용). 단, 동일 인스턴스의 팀 `ai/server.mjs`에는 자체 `perMinute = 24`(127.0.0.1 기준) 제한이 적용되어 있으며, `429` 및 `Retry-After` 헤더가 발생하면 백엔드가 클라이언트로 그대로 전달합니다.

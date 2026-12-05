@@ -61,7 +61,7 @@ public class AppProperties {
     }
 
     public static class Cors {
-        private String allowedOrigins = "*";
+        private String allowedOrigins = "https://fe-one-dusky.vercel.app,https://*.vercel.app,http://localhost:5173,http://127.0.0.1:5173";
 
         public String getAllowedOrigins() {
             return allowedOrigins;

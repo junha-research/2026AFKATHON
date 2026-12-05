@@ -460,27 +460,43 @@ class PsstApiContractTest {
     }
 
     @Test
-    @DisplayName("Vercel FE CORS 검증: OPTIONS /api/psst/analyze 프리플라이트 및 GET /api/psst/config 응답 헤더를 반환한다")
+    @DisplayName("Vercel FE CORS 검증: 공식 배포/프리뷰 오리진은 허용하고 미허용 오리진은 거부한다")
     void supportsVercelCorsPreflightAndExposedHeaders() throws Exception {
-        String vercelOrigin = "https://psst-demo-preview.vercel.app";
+        for (String allowedOrigin : List.of(
+                "https://fe-one-dusky.vercel.app",
+                "https://psst-demo-preview.vercel.app"
+        )) {
+            mockMvc.perform(options("/api/psst/analyze")
+                            .header("Origin", allowedOrigin)
+                            .header("Access-Control-Request-Method", "POST")
+                            .header("Access-Control-Request-Headers", "content-type"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", allowedOrigin));
 
+            mockMvc.perform(get("/api/psst/config")
+                            .header("Origin", allowedOrigin))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", allowedOrigin))
+                    .andExpect(header().string("Access-Control-Expose-Headers", org.hamcrest.Matchers.allOf(
+                            org.hamcrest.Matchers.containsString("Content-Disposition"),
+                            org.hamcrest.Matchers.containsString("Retry-After"),
+                            org.hamcrest.Matchers.containsString("X-Request-Id"),
+                            org.hamcrest.Matchers.containsString("X-Saved-File-Name"),
+                            org.hamcrest.Matchers.containsString("X-Export-Access-Token")
+                    )));
+        }
+
+        String disallowedOrigin = "https://evil.example.com";
         mockMvc.perform(options("/api/psst/analyze")
-                        .header("Origin", vercelOrigin)
+                        .header("Origin", disallowedOrigin)
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "content-type"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", vercelOrigin));
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
 
         mockMvc.perform(get("/api/psst/config")
-                        .header("Origin", vercelOrigin))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", vercelOrigin))
-                .andExpect(header().string("Access-Control-Expose-Headers", org.hamcrest.Matchers.allOf(
-                        org.hamcrest.Matchers.containsString("Content-Disposition"),
-                        org.hamcrest.Matchers.containsString("Retry-After"),
-                        org.hamcrest.Matchers.containsString("X-Request-Id"),
-                        org.hamcrest.Matchers.containsString("X-Saved-File-Name"),
-                        org.hamcrest.Matchers.containsString("X-Export-Access-Token")
-                )));
+                        .header("Origin", disallowedOrigin))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 }
