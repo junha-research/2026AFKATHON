@@ -3,6 +3,16 @@
 > **작성 기준일**: 2026-12-05  
 > **기준**: 현재 구현된 FE 화면(`2026AFKATHON/fe`) 및 `2026AFKATHON/PRD.md` 요구사항  
 > **목적**: 별도 BE 개발자가 FE와 즉시 연동할 수 있도록 엔드포인트, 요청/응답 JSON 스키마, 상태 코드, 비기능 가드레일을 정의한다.
+>
+> **구현 상태:** 아래 8개 엔드포인트 명세는 최초 프론트엔드 기준의 설계 초안입니다. 현재 실행 가능한 AI 백엔드는 [`ai/server.mjs`](../ai/server.mjs)의 `/api/psst/*` 계약을 제공합니다. 아래 초안의 `/api/analyze-idea`, `/api/parse-pdf` 등은 이 서버에 구현되어 있지 않습니다.
+
+## 현재 구현 연결
+
+- **연결:** 브라우저는 동일 오리진의 `/api/psst/*`를 호출합니다. 로컬에서는 Vite 프록시가 `PSST_API_TARGET`(기본 `http://127.0.0.1:3000`)에 경로를 그대로 전달합니다. 배포에서도 `/api/psst/*`는 API 서버로, 나머지는 빌드한 프론트엔드로 라우팅합니다.
+- **분석 및 조사:** `GET /api/psst/config`로 승인된 슬롯 정의를 받고, `POST /api/psst/analyze`에는 `{idea}`, `POST /api/psst/research`에는 `{slotId, topic}`을 보냅니다. 검색에는 공개 검색어만 전달합니다.
+- **작성 및 개선:** `POST /api/psst/draft`에는 슬롯 버전, 슬롯 값, 서명된 근거(`slotsVersion`, `slots`, `evidence`)를 보냅니다. 반환된 구조화 `document`를 보관하고, 그대로 `POST /api/psst/grade` 또는 `POST /api/psst/revise`에 전달합니다. 원클릭 개선과 섹션 수정 채팅은 동일한 `revise` 엔드포인트를 사용합니다.
+- **브라우저 책임:** 슬롯 답변, PDF 텍스트 추출, 자동 저장, 미리보기 및 내보내기에는 별도 AI 호출이 필요하지 않습니다. `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`은 서버에만 설정합니다.
+- **코드 기준:** 서버의 [`ai/contracts.mjs`](../ai/contracts.mjs)와 프론트엔드의 [`fe/src/types/psstApi.ts`](../fe/src/types/psstApi.ts)를 참조하세요.
 
 ---
 
