@@ -22,9 +22,8 @@ export default defineConfig(({ mode }) => ({
       'react/jsx-runtime',
       'react/jsx-dev-runtime',
       'lucide-react',
-      'docx',
     ],
-    exclude: ['pdfjs-dist'],
+    exclude: ['pdfjs-dist', 'docx'],
   },
   test: {
     environment: 'jsdom',

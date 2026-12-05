@@ -17,6 +17,7 @@ export function createInitialWorkspaceState(): WorkspaceState {
     document: null,
     previousGrading: null,
     currentGrading: null,
+    gradingHistory: [],
     undoStack: [],
     lastSavedAt: null,
   };

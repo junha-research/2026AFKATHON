@@ -1,16 +1,4 @@
-import {
-  AlignmentType,
-  BorderStyle,
-  Document,
-  HeadingLevel,
-  Packer,
-  Paragraph,
-  Table,
-  TableCell,
-  TableRow,
-  TextRun,
-  WidthType,
-} from 'docx';
+import type { Paragraph as DocxParagraph, Table as DocxTable } from 'docx';
 import { PSST_CATEGORY_ORDER } from '../data/psstSchema';
 import type { PsstDocument, PsstSectionDoc } from '../types/psst';
 
@@ -101,7 +89,21 @@ export function downloadMarkdown(doc: PsstDocument): void {
 }
 
 export async function generateDocxBlob(doc: PsstDocument): Promise<Blob> {
-  const children: Array<Paragraph | Table> = [
+  const {
+    AlignmentType,
+    BorderStyle,
+    Document,
+    HeadingLevel,
+    Packer,
+    Paragraph,
+    Table,
+    TableCell,
+    TableRow,
+    TextRun,
+    WidthType,
+  } = await import('docx');
+
+  const children: Array<DocxParagraph | DocxTable> = [
     new Paragraph({
       text: `${doc.projectTitle}`,
       heading: HeadingLevel.TITLE,

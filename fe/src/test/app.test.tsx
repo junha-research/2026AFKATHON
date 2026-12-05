@@ -110,7 +110,9 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
       { timeout: 3000 },
     );
 
-    // 원클릭 개선 반영 + 재채점 -> Before -> After 표시 확인 (FR-006)
+    // 원클릭 개선 반영 + 추천 1순위/하이라이트 + 재채점 -> Before -> After 표시 확인 (FR-006)
+    expect(screen.getByText(/추천 1순위/i)).toBeInTheDocument();
+    expect(screen.getByText(/항목 충족/i)).toBeInTheDocument();
     const applyBtns = screen.getAllByRole('button', { name: /원클릭 반영/i });
     await user.click(applyBtns[0]);
     await waitFor(
@@ -120,6 +122,7 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
       { timeout: 3000 },
     );
     expect(screen.getByText(revisedProblem)).toBeInTheDocument();
+    expect(screen.getAllByText(/개선 반영/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(sourceProblem)).not.toBeInTheDocument();
 
     // 채팅으로 특정 섹션 수정 요청 (FR-006)
@@ -143,6 +146,7 @@ describe('PSST AI 코파일럿 E2E UI 흐름 (FR-001 ~ FR-008, NFR-003)', () => 
       { timeout: 3000 },
     );
     expect(screen.getByText('-2점')).toBeInTheDocument();
+    expect(screen.getByText(/누적 점수:/i)).toBeInTheDocument();
 
     // FR-008: localStorage 저장 확인 및 리마운트 복원 검증
     expect(window.localStorage.getItem(STORAGE_KEY)).not.toBeNull();

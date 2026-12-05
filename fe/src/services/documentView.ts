@@ -65,11 +65,28 @@ export function toDocumentView(
   return { projectTitle, oneLineSummary, generatedAt, sections, references: rendered.sources.map(toResearchSource), apiDocument: document, slotDefinitions };
 }
 
-export function replaceDocumentSection(doc: PsstDocument, section: ApiSection, revision: string): PsstDocument {
+export function replaceDocumentSection(
+  doc: PsstDocument,
+  section: ApiSection,
+  revision: string,
+  options?: { highlightChanges?: boolean },
+): PsstDocument {
   const apiDocument = {
     ...doc.apiDocument,
     revision,
     sections: doc.apiDocument.sections.map((current) => current.id === section.id ? section : current),
   };
-  return toDocumentView(apiDocument, doc.slotDefinitions, doc);
+  const nextDoc = toDocumentView(apiDocument, doc.slotDefinitions, doc);
+  const changedKey = UI_CATEGORY_KEYS[section.id];
+  if (options?.highlightChanges !== false && changedKey) {
+    const prevBullets = new Set(doc.sections[changedKey].bullets);
+    const addedOrModified = nextDoc.sections[changedKey].bullets.filter(
+      (b) => !prevBullets.has(b),
+    );
+    nextDoc.sections[changedKey] = {
+      ...nextDoc.sections[changedKey],
+      highlightedBullets: addedOrModified,
+    };
+  }
+  return nextDoc;
 }
