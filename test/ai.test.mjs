@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import test from 'node:test';
 import { rubricConfig, slotConfig } from '../ai/contracts.mjs';
 import { MISSING, renderDocument, VERIFIED } from '../ai/document.mjs';
+import { loadDomainConfig } from '../ai/domain.mjs';
 import { collectEvidence } from '../ai/research.mjs';
 import { createApiHandler } from '../ai/server.mjs';
 import { createWorkflow } from '../ai/workflow.mjs';
@@ -78,6 +79,17 @@ test('grading rejects made-up quotes and scores outside the rubric', async () =>
   for (const answer of [grade(7, '이 문구는 초안에 없습니다.'), grade(11, problem)]) {
     await assert.rejects(fixtureWorkflow({ rubric_grade: () => answer }).grade({ document }), { code: 'invalid_ai_output' });
   }
+});
+
+test('default domain config uses the approved slot IDs, section mapping, and 100-point rubric', async () => {
+  const { slots, rubric } = await loadDomainConfig();
+  assert.equal(slots.slots.length, 9);
+  assert.ok(slots.slots.find((slot) => slot.id === 'P-1-2' && slot.sectionId === 'problem')?.research);
+  assert.equal(rubric.criteria.length, 8);
+  assert.equal(rubric.criteria.reduce((total, criterion) => total + criterion.maxPoints, 0), 100);
+  const businessModel = rubric.criteria.find(({ id }) => id === 'E-02');
+  assert.deepEqual(businessModel.sectionIds, ['solution', 'scaleUp']);
+  assert.deepEqual(businessModel.anchors.map(({ points }) => points), [0, 3, 6, 9, 12, 15]);
 });
 
 test('HTTP workflow preserves other sections, persists the draft, and shows a negative regrade', async (t) => {

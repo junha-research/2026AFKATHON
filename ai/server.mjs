@@ -1,8 +1,7 @@
-import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rubricConfig, slotConfig } from './contracts.mjs';
+import { loadDomainConfig } from './domain.mjs';
 import { invalidInput, StageError } from './errors.mjs';
 import { openRouterFromEnv } from './openrouter.mjs';
 import { createWorkflow } from './workflow.mjs';
@@ -74,20 +73,8 @@ export function createApiHandler(workflow, { perMinute = 24, getClientIp = (req)
   };
 }
 
-async function loadConfig(path, schema, name) {
-  if (!path) return undefined;
-  try {
-    return schema.parse(JSON.parse(await readFile(path, 'utf8')));
-  } catch {
-    throw new Error(`${name}: cannot read or validate configured JSON.`);
-  }
-}
-
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [slots, rubric] = await Promise.all([
-    loadConfig(process.env.PSST_SLOTS_PATH, slotConfig, 'PSST_SLOTS_PATH'),
-    loadConfig(process.env.PSST_RUBRIC_PATH, rubricConfig, 'PSST_RUBRIC_PATH'),
-  ]);
+  const { slots, rubric } = await loadDomainConfig(process.env);
   const router = openRouterFromEnv();
   const evidenceSecret = process.env.PSST_EVIDENCE_SECRET || process.env.OPENROUTER_API_KEY;
   const workflow = createWorkflow({ router, slots, rubric, evidenceSecret });

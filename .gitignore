@@ -3,6 +3,9 @@
 
 # OS / Editor
 .DS_Store
+
+# Node dependencies and local credentials
+node_modules/
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
