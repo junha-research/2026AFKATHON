@@ -1,4 +1,4 @@
-declare module '*ai/document.mjs' {
+declare module '*shared/document.mjs' {
   export function isValidIdea(idea: string): boolean;
   export function renderDocument(
     document: import('./psstApi').ApiDocument,

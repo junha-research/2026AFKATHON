@@ -8,7 +8,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { isValidIdea } from '../../../ai/document.mjs';
+import { isValidIdea } from '../shared/document.mjs';
 import {
   useRef,
   useState,

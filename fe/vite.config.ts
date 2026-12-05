@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   server: {
-    fs: { allow: ['.', '../ai/document.mjs'] },
+    fs: { allow: ['.'] },
     proxy: {
       '/api/psst': loadEnv(mode, '.', 'PSST_').PSST_API_TARGET || 'http://127.0.0.1:3000',
     },
