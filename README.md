@@ -2,7 +2,7 @@
 
 🏆 **2nd Prize Winner — Google Developer Groups AFKathon 2026**
 
-An AI-powered copilot for creating government-compliant PSST business plans for Korean startup funding programs. Built in 48 hours at the AFKathon hackathon on December 5-6, 2026.
+An AI-powered copilot for creating government-compliant PSST business plans for Korean startup funding programs. Built at the AFKathon hackathon on December 5-6, 2026 using a "Ralphthon" format: three cycles of 20 minutes instructing AI coding agents followed by 40 minutes away from keyboard while the agents worked.
 
 ## Overview
 
@@ -370,7 +370,7 @@ This proxies API calls server-side, avoiding CORS and mixed-content issues.
 
 ## Hackathon Context
 
-Built during the **Google Developer Groups AFKathon 2026** (December 5-6, 2026), this project demonstrates:
+Built during the **Google Developer Groups AFKathon 2026** (December 5-6, 2026) using a "Ralphthon" format—three cycles of 20 minutes instructing AI coding agents followed by 40 minutes away from keyboard—this project demonstrates:
 
 - **Problem**: First-time entrepreneurs struggle to create government-compliant business plans
 - **Solution**: AI-guided structured planning with real-time research and evaluation
@@ -399,4 +399,4 @@ This project was created for the GDG AFKathon 2026 hackathon. The code uses vari
 - **Google Developer Groups** for organizing AFKathon 2026
 - **Google Gemini** for providing the AI capabilities
 - Inspired by real experiences navigating Korean government startup funding programs
-- Built with ❤️ in 48 hours
+- Built with ❤️ using AI coding agents in a Ralphthon format
